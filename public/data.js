@@ -1,0 +1,56 @@
+window.BEGIN_CATEGORIES = [
+  { id: 'favorites', name: '我的收藏' },
+  { id: 'official', name: '学校官网' },
+  { id: 'course', name: '课程常用' },
+  { id: 'tools', name: '实用工具' },
+  { id: 'software', name: '正版申请' }
+];
+
+window.BEGIN_SEED = [
+  { id: '1sys', title: '1系统', description: '教学一体化系统', url: 'https://1.tongji.edu.cn', icon: '🎓', category: 'official' },
+  { id: 'canvas', title: 'Canvas', description: '课程公告与作业', url: 'http://canvas.tongji.edu.cn/', icon: '📘', category: 'official' },
+  { id: 'mobile-portal', title: '同济大学移动门户', description: '移动端门户入口', url: 'https://all4u.tongji.edu.cn/tj-portal/page/mobile', icon: '📱', category: 'official' },
+  { id: 'agi', title: '人工智能服务平台', description: '同济 AI 服务平台', url: 'https://agi.tongji.edu.cn/', icon: '🧠', category: 'official' },
+  { id: 'power', title: '宿舍购电', description: '宿舍电费充值', url: 'http://goudian.tongji.edu.cn/', icon: '⚡', category: 'official' },
+  { id: 'agent', title: '同济AI应用创新平台', description: '创建和使用智能体', url: 'http://agent.tongji.edu.cn/', icon: '🤖', category: 'official' },
+  { id: 'portal', title: '一网通办', description: '奖助学金、勤工助学', url: 'http://myportal.tongji.edu.cn/', icon: '📋', category: 'official' },
+  { id: 'mail', title: '同济邮箱', description: '同济教育邮箱', url: 'https://mail.tongji.edu.cn/', icon: '📧', category: 'official' },
+  { id: 'look', title: '智慧教学媒体', description: '录课与课件回看', url: 'https://look.tongji.edu.cn', icon: '🎥', category: 'official' },
+  { id: 'vmedia', title: '云媒体平台', description: '旧的录课平台', url: 'http://v.tongji.edu.cn', icon: '📺', category: 'official' },
+  { id: 'rank', title: '自助服务-查排名', description: '登录后再点一次链接', url: 'https://zzfw.tongji.edu.cn/wec-self-print-app-console/mobile.html#/mobile/orderDetail?id=1798312171055091713', icon: '🛎️', category: 'official' },
+  { id: 'phyvr', title: '物理实验中心', description: '账号密码均为学号', url: 'http://phyvr.tongji.edu.cn', icon: '🔬', category: 'official' },
+  { id: 'itongjis', title: '第二课堂活动平台', description: '劳动学时活动发布', url: 'https://itongjis.tongji.edu.cn/', icon: '🎡', category: 'official' },
+  { id: 'library', title: '同济大学图书馆', description: '数据库与座位预约', url: 'http://www.lib.tongji.edu.cn/', icon: '📚', category: 'official' },
+  { id: 'software', title: '同济正版平台', description: '正版软件下载', url: 'https://software.tongji.edu.cn/', icon: '💻', category: 'official' },
+  { id: 'yunpan', title: '同济云盘', description: '校园云盘服务', url: 'https://yunpan.tongji.edu.cn/', icon: '☁️', category: 'official' },
+  { id: 'tjhq', title: '同济后勤', description: '报修、宽带与投诉', url: 'https://tjhq.tongji.edu.cn', icon: '🔨', category: 'official' },
+  { id: 'qinggong', title: '勤工助学', description: '岗位申请与管理', url: 'http://myportal.tongji.edu.cn/xsfwdt/sys/qgzxapp/*default/index.do?EMAP_LANG=zh', icon: '💼', category: 'official' },
+  { id: 'cxcy', title: '创新创业', description: 'SITP 与双创项目', url: 'https://cxcy.tongji.edu.cn/', icon: '💡', category: 'official' },
+  { id: 'stadium', title: '体育场馆预约', description: '羽毛球、乒乓球等场地', url: 'https://stadium.tongji.edu.cn', icon: '🏓', category: 'official' },
+  { id: 'gaoshu', title: '高数同步课堂', description: '高数同步课程', url: 'https://gaoshutongbu.tongji.edu.cn/index.htm', icon: '🔢', category: 'official' },
+  { id: 'freshman', title: '新生任务指引', description: '新生入学任务清单', url: 'https://1.tongji.edu.cn/welcome', icon: '✅', category: 'official' },
+  { id: 'finance', title: '财务处', description: '学杂费缴纳', url: 'https://paycwc.tongji.edu.cn/payment/', icon: '💰', category: 'official' },
+  { id: 'vpn', title: '同济VPN下载', description: '校外访问校内资源', url: 'https://nic.tongji.edu.cn/9006/list.htm', icon: '🔒', category: 'official' },
+  { id: 'nic', title: '信息化办公室', description: '信息化服务官网', url: 'https://nic.tongji.edu.cn/main.htm', icon: '🖥️', category: 'official' },
+
+  { id: 'ocs', title: 'OCS网课助手', description: '网课辅助工具文档', url: 'https://docs.ocsjs.com', icon: '📖', category: 'course' },
+  { id: 'mooc', title: 'MOOC', description: '中国大学 MOOC', url: 'https://www.icourse163.org/', icon: '🎧', category: 'course' },
+  { id: 'chaoxing', title: '超星学习通', description: '学习通网页版', url: 'http://www.chaoxing.com/', icon: '📚', category: 'course' },
+  { id: 'zhihuishu', title: '智慧树', description: '智慧树网课平台', url: 'http://online.zhihuishu.com/onlineSchool/student/index', icon: '🌳', category: 'course' },
+  { id: 'ketangpai', title: '课堂派', description: '课堂互动与作业', url: 'https://www.ketangpai.com/#/main', icon: '🧮', category: 'course' },
+  { id: 'ilab', title: 'ilab虚拟实验', description: '虚拟仿真实验平台', url: 'https://www.ilab-x.com/', icon: '🧪', category: 'course' },
+
+  { id: 'yourtj', title: 'YourTJ社区', description: '同济学生社区', url: 'https://f.yourtj.de/', icon: '🟠', category: 'tools' },
+  { id: 'assistant', title: '卓越星感想小助手', description: '同济 AI 平台智能体', url: 'https://agent.tongji.edu.cn/product/llm/chat/cs68u58q76vmvhitgtrg', icon: '✨', category: 'tools' },
+  { id: 'stirling', title: 'Stirling PDF', description: '在线 PDF 工具箱', url: 'https://pdf.is/?lang=zh_CN', icon: '📄', category: 'tools' },
+  { id: 'photopea', title: 'Photopea', description: '网页版图像编辑', url: 'https://www.photopea.com', icon: '🎨', category: 'tools' },
+  { id: 'chatgpt', title: 'ChatGPT', description: 'AI 对话助手', url: 'https://chatgpt.com/', icon: '💬', category: 'tools' },
+  { id: 'gamma', title: 'Gamma', description: 'AI 生成演示文稿', url: 'https://gamma.app', icon: '📊', category: 'tools' },
+  { id: 'tongji-select', title: '通济 - 选课系统', description: '课程筛选工具', url: 'https://course.f1justin.com/', icon: '🐱', category: 'tools' },
+  { id: 'schedule', title: '同济排课助手', description: '模拟选课流程', url: 'https://xk.xialing.icu/', icon: '🗓️', category: 'tools' },
+  { id: 'gemini', title: 'Gemini', description: 'Google AI 助手', url: 'https://gemini.google.com/', icon: '♊', category: 'tools' },
+  { id: 'onetj', title: '一块钱第三方', description: '手机端校园小工具', url: 'https://flowerblackg.github.io/onetj-webapp', icon: '🪙', category: 'tools' },
+
+  { id: 'autocad', title: 'AutoCAD教育版申请', description: '学生教育版申请入口', url: 'https://www.autodesk.com.cn/education/edu-software/overview?sorting=featured&filters=individual', icon: '📐', category: 'software' },
+  { id: 'origin', title: 'Origin学生版申请', description: '学生版申请入口', url: 'https://www.originlab.com/OriginProLearning.aspx', icon: '📈', category: 'software' }
+];

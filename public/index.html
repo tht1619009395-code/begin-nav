@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>begin · 导航</title>
+  <meta name="description" content="常用网站入口导航：学校官网、课程平台、实用工具与正版软件申请，支持自建收藏夹、拖动排序与本地导入导出。">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f2">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161513">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="page">
+    <header class="site-header">
+      <a class="wordmark" href="/" aria-label="begin 导航 首页">
+        <span class="mark" aria-hidden="true">b</span>
+        <span class="wordmark-text">begin<span class="accent">.</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <ul>
+          <li><a href="/" aria-current="page">导航</a></li>
+          <li><a href="https://sign.muririn.cn/" target="_blank" rel="noopener noreferrer">批量签到</a></li>
+          <li><a href="https://github.com/tht1619009395-code" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <header class="page-header">
+        <p class="kicker">Begin · 常用网址</p>
+        <h1 class="page-title">导航</h1>
+        <details class="intro">
+          <summary>使用说明</summary>
+          <p class="lede">常用网站按分类排好，点卡片即在新标签页打开。可以新建收藏夹、添加和编辑条目、按住卡片拖动排序，也可以把卡片拖到别的分类里。所有改动只保存在这台设备的浏览器中，不会上传到任何服务器。</p>
+        </details>
+        <nav class="jumps" id="nav-jumps" aria-label="分类直达"></nav>
+      </header>
+
+      <div class="toolbar" id="nav-toolbar" hidden>
+        <div class="folders" id="nav-folders" role="group" aria-label="收藏夹"></div>
+        <div class="tools">
+          <label class="visually-hidden" for="nav-filter">筛选条目</label>
+          <input class="filter" id="nav-filter" type="search" placeholder="筛选站内条目…" autocomplete="off">
+          <button class="btn" type="button" id="nav-add">添加网站</button>
+          <button class="btn" type="button" id="nav-settings">设置</button>
+          <button class="btn btn--icon" type="button" id="nav-theme" aria-label="切换配色" title="切换配色">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16V2Z" fill="currentColor"/><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="board" id="nav-board" aria-live="polite"></div>
+      <p class="empty" id="nav-empty" hidden></p>
+    </main>
+
+    <footer class="site-footer">
+      <p class="meta">© 2026 begin.muririn.cn · 木林森</p>
+      <ul class="meta footer-links">
+        <li>数据仅存本机浏览器</li>
+        <li><a href="#main">回到顶部</a></li>
+      </ul>
+    </footer>
+  </div>
+
+  <dialog class="dialog" id="dialog-site" aria-labelledby="dialog-site-title">
+    <form method="dialog" id="form-site" novalidate>
+      <h2 id="dialog-site-title">添加网站</h2>
+      <div class="field">
+        <label for="site-title">标题</label>
+        <input id="site-title" name="title" type="text" required maxlength="60" autocomplete="off" placeholder="例如：Canvas">
+      </div>
+      <div class="field">
+        <label for="site-url">网址</label>
+        <div class="field-row">
+          <input id="site-url" name="url" type="text" required inputmode="url" autocomplete="off" placeholder="https://example.com">
+          <button class="btn" type="button" id="site-autofill">自动填写</button>
+        </div>
+        <p class="hint">只接受 http / https 网址。自动填写会从域名推断标题，不联网。</p>
+      </div>
+      <div class="field">
+        <label for="site-desc">描述</label>
+        <input id="site-desc" name="description" type="text" maxlength="60" autocomplete="off" placeholder="一句话说明（可留空）">
+      </div>
+      <div class="field">
+        <label for="site-icon">图标</label>
+        <div class="field-row">
+          <input id="site-icon" name="icon" type="text" maxlength="120" autocomplete="off" placeholder="🤖 或 /icons/name.png">
+          <span class="icon icon--preview" id="site-icon-preview" aria-hidden="true"></span>
+        </div>
+        <p class="hint">填一个 emoji，或本站 <code>/icons/</code> 下的图片路径；留空用标题首字。</p>
+      </div>
+      <div class="field">
+        <label for="site-folder">收藏夹</label>
+        <select id="site-folder" name="folder"></select>
+      </div>
+      <div class="field" id="site-category-field">
+        <label for="site-category">分类</label>
+        <select id="site-category" name="category"></select>
+      </div>
+      <p class="error" id="site-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-close>取消</button>
+        <button class="btn btn--solid" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialog-folder" aria-labelledby="dialog-folder-title">
+    <form method="dialog" id="form-folder" novalidate>
+      <h2 id="dialog-folder-title">新建收藏夹</h2>
+      <div class="field">
+        <label for="folder-name">名称</label>
+        <input id="folder-name" name="name" type="text" required maxlength="20" autocomplete="off" placeholder="例如：期末周">
+      </div>
+      <div class="field">
+        <label for="folder-icon">图标</label>
+        <input id="folder-icon" name="icon" type="text" maxlength="4" autocomplete="off" placeholder="📁">
+        <p class="hint">填一个 emoji，留空默认 📁。</p>
+      </div>
+      <p class="error" id="folder-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="btn" type="button" data-close>取消</button>
+        <button class="btn btn--solid" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="dialog-confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">确认</h2>
+      <p class="confirm-body" id="confirm-body"></p>
+      <div class="dialog-actions">
+        <button class="btn" type="submit" value="cancel">取消</button>
+        <button class="btn btn--danger" type="submit" value="ok" id="confirm-ok">确定</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog--wide" id="dialog-settings" aria-labelledby="dialog-settings-title">
+    <div class="dialog-head">
+      <h2 id="dialog-settings-title">设置</h2>
+      <button class="btn btn--quiet" type="button" data-close aria-label="关闭设置">✕</button>
+    </div>
+    <div class="settings">
+      <input class="tab" type="radio" name="stab" id="tab-appearance" checked>
+      <input class="tab" type="radio" name="stab" id="tab-data">
+      <input class="tab" type="radio" name="stab" id="tab-about">
+      <div class="tab-row" role="tablist">
+        <label for="tab-appearance">外观</label>
+        <label for="tab-data">数据</label>
+        <label for="tab-about">关于</label>
+      </div>
+
+      <div class="panel" id="panel-appearance">
+        <label class="check"><input type="checkbox" id="pref-compact"><span>简洁模式（卡片更窄，只留图标与标题）</span></label>
+        <label class="check"><input type="checkbox" id="pref-icons"><span>显示图标</span></label>
+        <label class="check"><input type="checkbox" id="pref-desc"><span>显示描述文字</span></label>
+        <label class="check"><input type="checkbox" id="pref-rule"><span>显示卡片描边</span></label>
+        <div class="range-field">
+          <label for="pref-col">卡片宽度 <output id="pref-col-out"></output></label>
+          <input type="range" id="pref-col" min="7" max="20" step="0.5">
+        </div>
+        <div class="range-field">
+          <label for="pref-gap">卡片间距 <output id="pref-gap-out"></output></label>
+          <input type="range" id="pref-gap" min="0" max="1.5" step="0.05">
+        </div>
+        <div class="field">
+          <label for="pref-group">分类排序</label>
+          <select id="pref-group">
+            <option value="default">初始顺序</option>
+            <option value="count">按条目数量</option>
+            <option value="name">按名称</option>
+          </select>
+        </div>
+        <div class="dialog-actions">
+          <button class="btn" type="button" id="pref-reset">恢复外观默认值</button>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-data">
+        <p class="hint">默认收藏夹里的初始条目每次打开都会与站点同步：站点新增的会自动补进来，自己改过或删掉的保留你的版本；自建收藏夹完全不动。</p>
+        <p class="hint">收藏夹、条目与偏好都存在本机浏览器的 localStorage 里（键名前缀 <code>beginNav.</code>）。换设备或清理浏览数据前，先导出备份。</p>
+        <dl class="stats" id="nav-stats"></dl>
+        <div class="dialog-actions dialog-actions--wrap">
+          <button class="btn" type="button" id="data-export">导出 JSON</button>
+          <button class="btn" type="button" id="data-import">导入 JSON</button>
+          <button class="btn btn--danger" type="button" id="data-reset">恢复初始数据</button>
+        </div>
+        <input type="file" id="data-file" accept="application/json,.json" class="visually-hidden">
+        <p class="error" id="data-error" role="alert" hidden></p>
+      </div>
+
+      <div class="panel about" id="panel-about">
+        <p>一个放在 <strong>begin.muririn.cn</strong> 的个人网址导航页，布局与交互参考了 <a href="https://tongji.studio/" target="_blank" rel="noopener noreferrer">tongji.studio</a> 的编辑式风格导航，功能用原生 HTML / CSS / JavaScript 重写。</p>
+        <h3>操作说明</h3>
+        <ul>
+          <li>点卡片在新标签页打开；右键卡片或点右侧 <code>⋯</code> 打开管理菜单。</li>
+          <li>鼠标按住卡片拖动即可排序，也可以把卡片拖到别的分类；触屏与键盘可用菜单里的上移 / 下移。</li>
+          <li>聚焦卡片后按 <kbd>Alt</kbd> + 方向键移动，<kbd>/</kbd> 跳到筛选框，<kbd>Esc</kbd> 关闭菜单与弹窗。</li>
+          <li>删除条目或收藏夹后，底部提示里可以撤销。</li>
+        </ul>
+        <h3>隐私</h3>
+        <p>本站不加载统计脚本，也不请求任何第三方服务；图标都是 emoji 或内联字符，自动填写只解析域名，不联网。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="menu" id="nav-menu" role="menu" hidden></div>
+  <div class="toast" id="nav-toast" role="status" hidden>
+    <span id="nav-toast-text"></span>
+    <button type="button" id="nav-toast-undo" hidden>撤销</button>
+  </div>
+
+  <script src="/data.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
