@@ -21,31 +21,92 @@
   const RECENT_MAX = 8;
   const sig = (s) => JSON.stringify([s.title, s.description, s.url, s.icon, s.category]);
 
-  // 线性图标：统一 20×20 网格、1.6 描边
+  // 线性图标：统一 20×20 网格、1.6 描边；每个选项、按钮、分类都有对应图标
   const ICONS = {
+    // 通用动作
     open: '<path d="M8 4.5H5.6A1.6 1.6 0 0 0 4 6.1v8.3A1.6 1.6 0 0 0 5.6 16h8.3a1.6 1.6 0 0 0 1.6-1.6V12"/><path d="M11.5 3.5h5v5"/><path d="M16.5 3.5 9.6 10.4"/>',
     edit: '<path d="M4 15.9 4.9 12.5 12.6 4.8a1.7 1.7 0 0 1 2.4 2.4L7.3 14.9z"/><path d="M11.4 6l2.4 2.4"/>',
     up: '<path d="M10 15.5v-11"/><path d="M5.5 9 10 4.5 14.5 9"/>',
     down: '<path d="M10 4.5v11"/><path d="M5.5 11 10 15.5 14.5 11"/>',
     trash: '<path d="M4.5 6h11"/><path d="M8 6V4.7c0-.7.5-1.2 1.2-1.2h1.6c.7 0 1.2.5 1.2 1.2V6"/><path d="M6.3 6l.6 8.9c.05.7.6 1.1 1.2 1.1h3.8c.6 0 1.15-.45 1.2-1.1L13.7 6"/>',
     copy: '<path d="M7.6 7.6V5.7c0-.7.5-1.2 1.2-1.2h6.5c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2h-1.9"/><rect x="3.5" y="7.6" width="9" height="9" rx="1.4"/>',
-    folder: '<path d="M3.5 6.4c0-.8.6-1.4 1.4-1.4h3.1l1.6 1.8h5.5c.8 0 1.4.6 1.4 1.4v6.4c0 .8-.6 1.4-1.4 1.4H4.9c-.8 0-1.4-.6-1.4-1.4z"/>',
     plus: '<path d="M10 4.5v11"/><path d="M4.5 10h11"/>',
+    x: '<path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/>',
+    check: '<path d="M4.8 10.4 8.4 14l6.8-7.4"/>',
+    more: '<path d="M5.6 10h.01M10 10h.01M14.4 10h.01" stroke-width="2.2"/>',
+    search: '<circle cx="9" cy="9" r="5.5"/><path d="M13.4 13.4 17 17"/>',
     settings: '<path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6"/><circle cx="11.5" cy="6" r="2"/><circle cx="8.5" cy="14" r="2"/>',
+    reset: '<path d="M4.2 10a5.8 5.8 0 1 0 1.9-4.3"/><path d="M3.6 3.6v3.6h3.6"/>',
+    sparkle: '<path d="M10 3.4 11.3 7.6 15.5 8.9 11.3 10.2 10 14.4 8.7 10.2 4.5 8.9 8.7 7.6z"/><path d="M15.2 12.6v2.6M13.9 13.9h2.6"/>',
+    dice: '<rect x="3.6" y="3.6" width="12.8" height="12.8" rx="2.6"/><path d="M7.2 7.2h.01M12.8 12.8h.01M10 10h.01" stroke-width="2"/>',
+    info: '<circle cx="10" cy="10" r="6.6"/><path d="M10 9.2v4.2"/><path d="M10 6.6h.01" stroke-width="2"/>',
+    keyboard: '<rect x="2.8" y="5.5" width="14.4" height="9" rx="1.6"/><path d="M5.8 8.6h.01M8.4 8.6h.01M11 8.6h.01M13.6 8.6h.01M6.6 11.6h6.8"/>',
+    shield: '<path d="M10 3.4 4.4 5.4v4.4c0 3.4 2.3 6 5.6 6.8 3.3-.8 5.6-3.4 5.6-6.8V5.4z"/>',
+    book: '<path d="M4 4.6c1.8-.8 3.9-.8 6 .4 2.1-1.2 4.2-1.2 6-.4v10.8c-1.8-.8-3.9-.8-6 .4-2.1-1.2-4.2-1.2-6-.4z"/><path d="M10 5v10.8"/>',
+    code: '<path d="M7.2 6.4 3.6 10l3.6 3.6M12.8 6.4 16.4 10l-3.6 3.6"/>',
+    compass: '<circle cx="10" cy="10" r="6.6"/><path d="M12.9 7.1 11.3 11.3 7.1 12.9 8.7 8.7z"/>',
+    checkSquare: '<rect x="3.5" y="3.5" width="13" height="13" rx="2.2"/><path d="M7 10.2 9.2 12.4 13.2 7.8"/>',
+
+    // 外观与配色
+    palette: '<path d="M10 3.4c-3.6 0-6.6 2.9-6.6 6.6s3 6.6 6.6 6.6c.8 0 1.4-.6 1.4-1.4 0-.4-.1-.7-.4-1-.2-.3-.4-.6-.4-1 0-.8.6-1.4 1.4-1.4h1.5c2 0 3.6-1.6 3.6-3.6 0-3-2.9-4.8-7.1-4.8z"/><path d="M6.6 9.6h.01M9 6.8h.01M12.4 6.8h.01" stroke-width="2"/>',
+    droplet: '<path d="M10 3.4c2.4 2.8 4 4.9 4 7a4 4 0 0 1-8 0c0-2.1 1.6-4.2 4-7z"/>',
+    contrast: '<circle cx="10" cy="10" r="6.6"/><path d="M10 3.4v13.2a6.6 6.6 0 0 0 0-13.2z" fill="currentColor" stroke="none"/>',
     sun: '<circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v2M10 15.4v2M2.6 10h2M15.4 10h2M4.8 4.8l1.4 1.4M13.8 13.8l1.4 1.4M4.8 15.2l1.4-1.4M13.8 6.2l1.4-1.4"/>',
     moon: '<path d="M15.4 12.2A5.9 5.9 0 0 1 7.8 4.6a6.1 6.1 0 1 0 7.6 7.6z"/>',
     monitor: '<rect x="3.5" y="4.5" width="13" height="9" rx="1.4"/><path d="M7.5 16.5h5M10 13.5v3"/>',
-    layout: '<rect x="3.5" y="4.5" width="13" height="11" rx="1.6"/><path d="M3.5 9h13"/>',
+
+    // 布局与图标样式
+    layout: '<rect x="3.4" y="4.4" width="13.2" height="11.2" rx="2"/><path d="M3.4 8.4h13.2"/>',
+    grid: '<rect x="3.4" y="3.4" width="5.6" height="5.6" rx="1.4"/><rect x="11" y="3.4" width="5.6" height="5.6" rx="1.4"/><rect x="3.4" y="11" width="5.6" height="5.6" rx="1.4"/><rect x="11" y="11" width="5.6" height="5.6" rx="1.4"/>',
+    layers: '<path d="M10 3.6 3.4 7 10 10.4 16.6 7z"/><path d="M3.4 10.4 10 13.8l6.6-3.4"/><path d="M3.4 13.4 10 16.8l6.6-3.4"/>',
+    type: '<path d="M10 4.4 5.2 15.6M10 4.4l4.8 11.2M6.9 11.8h6.2"/>',
+    smile: '<circle cx="10" cy="10" r="6.6"/><path d="M7.4 11.6c.7.9 1.6 1.4 2.6 1.4s1.9-.5 2.6-1.4"/><path d="M7.8 8.2h.01M12.2 8.2h.01" stroke-width="2"/>',
+    globe: '<circle cx="10" cy="10" r="6.6"/><path d="M3.4 10h13.2"/><path d="M10 3.4c1.9 1.8 2.9 4.1 2.9 6.6s-1 4.8-2.9 6.6c-1.9-1.8-2.9-4.1-2.9-6.6s1-4.8 2.9-6.6z"/>',
     image: '<rect x="3.5" y="4.5" width="13" height="11" rx="1.6"/><circle cx="7.6" cy="8.4" r="1.1"/><path d="M4 14.5 8 11l2.8 2.4 1.9-1.5 3.3 2.6"/>',
-    star: '<path d="M10 3.6l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z"/>',
+    text: '<path d="M4 5.4h12M4 10h12M4 14.6h7"/>',
+    border: '<rect x="3.6" y="3.6" width="12.8" height="12.8" rx="2.4" stroke-dasharray="2.4 2"/>',
+    width: '<path d="M3.4 10h13.2"/><path d="M6.4 7.2 3.6 10l2.8 2.8M13.6 7.2l2.8 2.8-2.8 2.8"/>',
+    spacing: '<rect x="3.2" y="4.6" width="5" height="10.8" rx="1.4"/><rect x="11.8" y="4.6" width="5" height="10.8" rx="1.4"/><path d="M10 6.6v6.8" stroke-dasharray="1.6 1.8"/>',
+    sort: '<path d="M6.4 4.4v11.2M3.8 12.8l2.6 2.8 2.6-2.8"/><path d="M13.6 15.6V4.4M11 7.2l2.6-2.8 2.6 2.8"/>',
     clock: '<circle cx="10" cy="10" r="6"/><path d="M10 6.8V10l2.2 1.5"/>',
-    search: '<circle cx="9" cy="9" r="5.5"/><path d="M13.4 13.4 17 17"/>',
+    star: '<path d="M10 3.6l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z"/>',
+
+    // 分类
+    folder: '<path d="M3.5 6.4c0-.8.6-1.4 1.4-1.4h3.1l1.6 1.8h5.5c.8 0 1.4.6 1.4 1.4v6.4c0 .8-.6 1.4-1.4 1.4H4.9c-.8 0-1.4-.6-1.4-1.4z"/>',
+    school: '<path d="M10 3.6 3.4 7l6.6 3.4L16.6 7z"/><path d="M5.6 8.6v4.6c0 1.2 2 2.2 4.4 2.2s4.4-1 4.4-2.2V8.6"/><path d="M16.6 7v4.4"/>',
+    wrench: '<path d="M12.4 3.6a3.6 3.6 0 0 0-3.4 4.8l-5 5a1.6 1.6 0 0 0 2.3 2.3l5-5a3.6 3.6 0 0 0 4.8-3.4l-2.1 2.1-2.2-.6-.6-2.2z"/>',
+    certificate: '<circle cx="10" cy="8.2" r="4.4"/><path d="M7.4 11.6 6.6 16.4 10 14.8l3.4 1.6-.8-4.8"/>',
+
+    // 数据
+    database: '<ellipse cx="10" cy="5.4" rx="5.8" ry="2.2"/><path d="M4.2 5.4v9.2c0 1.2 2.6 2.2 5.8 2.2s5.8-1 5.8-2.2V5.4"/><path d="M4.2 10c0 1.2 2.6 2.2 5.8 2.2s5.8-1 5.8-2.2"/>',
     download: '<path d="M10 3.8v8.6"/><path d="M6.4 9 10 12.6 13.6 9"/><path d="M4.5 15.8h11"/>',
-    keyboard: '<rect x="2.8" y="5.5" width="14.4" height="9" rx="1.6"/><path d="M5.8 8.6h.01M8.4 8.6h.01M11 8.6h.01M13.6 8.6h.01M6.6 11.6h6.8"/>',
-    more: '<path d="M5.6 10h.01M10 10h.01M14.4 10h.01" stroke-width="2.2"/>',
-    x: '<path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/>',
-    check: '<path d="M4.8 10.4 8.4 14l6.8-7.4"/>'
+    upload: '<path d="M10 13.4V4.6"/><path d="M6.4 8.2 10 4.6l3.6 3.6"/><path d="M4.4 15.8h11.2"/>'
   };
+
+  // 分类图标：分类标题与直达标签共用
+  const CATEGORY_ICONS = {
+    favorites: 'star',
+    official: 'school',
+    course: 'book',
+    tools: 'wrench',
+    software: 'certificate'
+  };
+
+  // 主题色预设：h / c / l 直接喂给 oklch()，其余色阶全部派生。
+  // 每个预设都校验过：sRGB 色域内 + 主按钮文字对比度 ≥ 4.5（琥珀用深色字）
+  const ACCENTS = [
+    { id: 'indigo', name: '靛蓝', h: 275, c: 0.17, l: 0.55 },   // #5863D3
+    { id: 'blue', name: '海蓝', h: 250, c: 0.15, l: 0.55 },     // #0F74C5
+    { id: 'sky', name: '天青', h: 215, c: 0.13, l: 0.52 },      // #007A97
+    { id: 'teal', name: '青绿', h: 185, c: 0.1, l: 0.52 },      // #007B70
+    { id: 'green', name: '翠绿', h: 152, c: 0.14, l: 0.55 },    // #108846
+    { id: 'amber', name: '琥珀', h: 80, c: 0.14, l: 0.66 },     // #BE8700
+    { id: 'orange', name: '橙', h: 50, c: 0.16, l: 0.55 },      // #B74D00
+    { id: 'rose', name: '玫红', h: 350, c: 0.18, l: 0.56 },     // #BC3A83
+    { id: 'violet', name: '紫罗兰', h: 295, c: 0.18, l: 0.55 }, // #7C54CD
+    { id: 'graphite', name: '石墨', h: 250, c: 0.01, l: 0.42 }  // #494E52
+  ];
+  const DEFAULT_ACCENT = { h: 275, c: 0.17, l: 0.55 };
 
   // 徽标色相：从一组耐看的色相里按哈希取，避免随机撞进脏色
   const HUES = [6, 22, 38, 68, 142, 168, 190, 208, 228, 252, 282, 318, 342];
@@ -70,6 +131,18 @@
     tpl.innerHTML = `<svg viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
     return tpl.content.firstElementChild;
   };
+  const ico = (name, size = 15) => {
+    const wrap = el('i', 'ico');
+    wrap.append(svg(name, size));
+    return wrap;
+  };
+  // 静态 HTML 里用 <i class="ico" data-icon="name"> 占位，启动时统一换成 SVG
+  function hydrateIcons(root = document) {
+    root.querySelectorAll('i.ico[data-icon]').forEach((node) => {
+      const size = Number(node.dataset.size) || 15;
+      node.replaceChildren(svg(node.dataset.icon, size));
+    });
+  }
   const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
@@ -138,8 +211,19 @@
     colWide: 15,
     colCompact: 9,
     gap: 0.6,
-    groupOrder: 'default'
+    groupOrder: 'default',
+    accent: { ...DEFAULT_ACCENT }
   });
+
+  function readAccent(value) {
+    if (!value || typeof value !== 'object') return { ...DEFAULT_ACCENT };
+    const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+    return {
+      h: clamp(num(value.h, DEFAULT_ACCENT.h), 0, 360, DEFAULT_ACCENT.h),
+      c: clamp(num(value.c, DEFAULT_ACCENT.c), 0, 0.26, DEFAULT_ACCENT.c),
+      l: clamp(num(value.l, DEFAULT_ACCENT.l), 0.42, 0.72, DEFAULT_ACCENT.l)
+    };
+  }
 
   const emptySeed = () => ({ seen: {}, removed: [] });
   const initialFolders = () => [{
@@ -165,7 +249,8 @@
       colWide: clamp(Number(value.colWide), 7, 20, base.colWide),
       colCompact: clamp(Number(value.colCompact), 7, 20, base.colCompact),
       gap: clamp(Number(value.gap), 0, 1.5, base.gap),
-      groupOrder: order
+      groupOrder: order,
+      accent: readAccent(value.accent)
     };
   }
 
@@ -372,6 +457,10 @@
     prefGapOut: $('pref-gap-out'),
     prefGroup: $('pref-group'),
     prefReset: $('pref-reset'),
+    accentSwatches: $('accent-swatches'),
+    accentHue: $('accent-hue'),
+    accentHueOut: $('accent-hue-out'),
+    accentRandom: $('accent-random'),
     stats: $('nav-stats'),
     dataFile: $('data-file'),
     dataError: $('data-error')
@@ -425,11 +514,11 @@
     fn?.();
   });
 
-  function confirmDialog(title, body, okLabel = '确定') {
+  function confirmDialog(title, body, okLabel = '确定', iconName = 'info') {
     return new Promise((resolve) => {
-      dom.confirmTitle.textContent = title;
+      dom.confirmTitle.replaceChildren(ico(iconName, 16), document.createTextNode(title));
       dom.confirmBody.textContent = body;
-      dom.confirmOk.textContent = okLabel;
+      dom.confirmOk.replaceChildren(ico('check', 15), document.createTextNode(okLabel));
       const onClose = () => {
         dom.dialogConfirm.removeEventListener('close', onClose);
         resolve(dom.dialogConfirm.returnValue === 'ok');
@@ -797,6 +886,8 @@
 
     const title = document.createElement(isEmpty ? 'summary' : 'h2');
     title.className = 'group-title';
+    const iconName = categoryId ? CATEGORY_ICONS[categoryId] : 'folder';
+    if (iconName) title.append(ico(iconName, 15));
     title.append(el('span', 'group-name', name), el('span', 'count', String(sites.length)));
     wrap.append(title);
 
@@ -813,9 +904,12 @@
 
   function renderJumps(categories) {
     dom.jumps.replaceChildren(...categories.map((cat) => {
-      const link = el('a', 'jump', cat.name);
+      const link = el('a', 'jump');
       link.href = `#cat-${cat.id}`;
       link.dataset.cat = cat.id;
+      const iconName = CATEGORY_ICONS[cat.id];
+      if (iconName) link.append(ico(iconName, 14));
+      link.append(el('span', '', cat.name));
       link.addEventListener('click', () => {
         const target = document.getElementById(`cat-${cat.id}`);
         if (target instanceof HTMLDetailsElement) target.open = true;
@@ -1069,7 +1163,8 @@
     const ok = await confirmDialog(
       '删除收藏夹',
       `确定删除「${folder.name}」吗？其中的 ${folder.sites.length} 个网站会一起删除。删除后可以在底部提示里撤销。`,
-      '删除'
+      '删除',
+      'trash'
     );
     if (!ok) return;
     folders.splice(index, 1);
@@ -1357,7 +1452,7 @@
 
   function openSiteDialog(site = null, presetFolderId = null) {
     editingSiteId = site?.id ?? null;
-    dom.dialogSiteTitle.textContent = site ? '编辑网站' : '添加网站';
+    dom.dialogSiteTitle.replaceChildren(ico(site ? 'edit' : 'plus', 16), document.createTextNode(site ? '编辑网站' : '添加网站'));
     dom.siteTitle.value = site?.title ?? '';
     dom.siteUrl.value = site?.url ?? '';
     dom.siteDesc.value = site?.description ?? '';
@@ -1471,7 +1566,7 @@
   function openFolderDialog(folderId = null) {
     editingFolderId = folderId;
     const folder = folderId ? folders.find((f) => f.id === folderId) : null;
-    dom.dialogFolderTitle.textContent = folder ? '修改收藏夹' : '新建收藏夹';
+    dom.dialogFolderTitle.replaceChildren(ico(folder ? 'edit' : 'folder', 16), document.createTextNode(folder ? '修改收藏夹' : '新建收藏夹'));
     dom.folderName.value = folder?.name ?? '';
     dom.folderIcon.value = folder?.icon ?? '';
     dom.folderIconPreview.textContent = folder?.icon || '📁';
@@ -1536,11 +1631,69 @@
   function applyTheme() {
     document.documentElement.dataset.theme = resolvedTheme();
     const btn = $('nav-theme');
-    btn.replaceChildren(svg(themeMode === 'system' ? 'monitor' : themeMode === 'dark' ? 'moon' : 'sun', 16));
-    btn.title = `配色：${themeLabels[themeMode]}（点击切换）`;
-    btn.setAttribute('aria-label', `配色：${themeLabels[themeMode]}，点击切换`);
+    btn.replaceChildren(ico(themeMode === 'system' ? 'monitor' : themeMode === 'dark' ? 'moon' : 'sun', 16));
+    btn.title = `明暗模式：${themeLabels[themeMode]}（点击切换）`;
+    btn.setAttribute('aria-label', `明暗模式：${themeLabels[themeMode]}，点击切换`);
     const radio = document.querySelector(`input[name="pref-theme"][value="${themeMode}"]`);
     if (radio) radio.checked = true;
+  }
+
+  /* ---------- 主题色：只改 --accent-h / -c / -l，其余色阶全部派生 ---------- */
+
+  const sameAccent = (a, b) => Math.abs(a.h - b.h) < 0.5 && Math.abs(a.c - b.c) < 0.005 && Math.abs(a.l - b.l) < 0.005;
+
+  function applyAccent() {
+    const root = document.documentElement;
+    const a = prefs.accent;
+    root.style.setProperty('--accent-h', String(a.h));
+    root.style.setProperty('--accent-c', String(a.c));
+    root.style.setProperty('--accent-l', String(a.l));
+    // 亮色强调色上用深色字，保证按钮对比度
+    root.style.setProperty('--accent-fg', a.l > 0.6 ? '#0b0c0e' : '#ffffff');
+  }
+
+  function renderSwatches() {
+    dom.accentSwatches.replaceChildren(...ACCENTS.map((preset) => {
+      const btn = el('button', 'swatch');
+      btn.type = 'button';
+      btn.dataset.accent = preset.id;
+      btn.title = `${preset.name}（色相 ${preset.h}°）`;
+      btn.setAttribute('aria-pressed', String(sameAccent(prefs.accent, preset)));
+      const dot = el('span', 'swatch-dot');
+      dot.style.setProperty('--sw-h', String(preset.h));
+      dot.style.setProperty('--sw-c', String(preset.c));
+      dot.style.setProperty('--sw-l', String(preset.l));
+      btn.append(dot, el('span', '', preset.name));
+      btn.addEventListener('click', () => setAccent(preset, preset.name));
+      return btn;
+    }));
+  }
+
+  function syncAccentControls() {
+    const a = prefs.accent;
+    dom.accentHue.value = String(Math.round(a.h));
+    dom.accentHueOut.textContent = `${Math.round(a.h)}°`;
+    const preset = ACCENTS.find((p) => sameAccent(a, p));
+    dom.accentHueOut.title = preset ? `当前：${preset.name}` : '自定义色相';
+  }
+
+  function setAccent(next, label) {
+    prefs = { ...prefs, accent: readAccent(next) };
+    save();
+    applyAccent();
+    renderSwatches();
+    syncAccentControls();
+    if (label) showToast(`主题色：${label}`);
+  }
+
+  function randomAccent() {
+    const pick = (min, max) => min + Math.random() * (max - min);
+    const next = {
+      h: Math.round(pick(0, 360)),
+      c: Number(pick(0.11, 0.18).toFixed(3)),
+      l: Number(pick(0.5, 0.58).toFixed(3))
+    };
+    setAccent(next, `随机色相 ${next.h}°`);
   }
 
   function withTransition(fn) {
@@ -1559,7 +1712,7 @@
 
   function cycleTheme() {
     setThemeMode(themeModes[(themeModes.indexOf(themeMode) + 1) % themeModes.length]);
-    showToast(`配色：${themeLabels[themeMode]}`);
+    showToast(`明暗模式：${themeLabels[themeMode]}`);
   }
 
   $('nav-theme').addEventListener('click', cycleTheme);
@@ -1571,6 +1724,19 @@
       if (radio.checked) setThemeMode(radio.value);
     });
   });
+
+  // 色相滑块：只改色相；石墨这类近无彩色先补回彩度，避免滑块“没反应”
+  dom.accentHue.addEventListener('input', () => {
+    const h = clamp(Number(dom.accentHue.value), 0, 360, DEFAULT_ACCENT.h);
+    const c = prefs.accent.c < 0.06 ? 0.15 : prefs.accent.c;
+    const l = prefs.accent.l < 0.46 ? 0.52 : prefs.accent.l;
+    prefs = { ...prefs, accent: readAccent({ h, c, l }) };
+    applyAccent();
+    syncAccentControls();
+    renderSwatches();
+  });
+  dom.accentHue.addEventListener('change', () => save());
+  dom.accentRandom.addEventListener('click', randomAccent);
 
   /* ====================================================================
      设置
@@ -1602,6 +1768,8 @@
     dom.prefGroup.value = prefs.groupOrder;
     syncRangeFill(dom.prefCol);
     syncRangeFill(dom.prefGap);
+    renderSwatches();
+    syncAccentControls();
   }
 
   function updatePrefs(patch) {
@@ -1615,14 +1783,16 @@
     const total = folders.reduce((sum, f) => sum + f.sites.length, 0);
     const bytes = new Blob([JSON.stringify({ folders, prefs, seed: seedState, recent })]).size;
     const rows = [
-      ['收藏夹', String(folders.length)],
-      ['条目', String(total)],
-      ['最近打开', String(recent.length)],
-      ['本地占用', `${(bytes / 1024).toFixed(1)} KB`]
+      ['folder', '收藏夹', String(folders.length)],
+      ['layers', '条目', String(total)],
+      ['clock', '最近打开', String(recent.length)],
+      ['database', '本地占用', `${(bytes / 1024).toFixed(1)} KB`]
     ];
-    dom.stats.replaceChildren(...rows.map(([label, value]) => {
+    dom.stats.replaceChildren(...rows.map(([icon, label, value]) => {
       const wrap = document.createElement('div');
-      wrap.append(el('dt', '', label), el('dd', '', value));
+      const dt = el('dt');
+      dt.append(ico(icon, 13), el('span', '', label));
+      wrap.append(dt, el('dd', '', value));
       return wrap;
     }));
   }
@@ -1677,6 +1847,7 @@
       gap: base.gap,
       groupOrder: base.groupOrder
     });
+    setAccent(base.accent);
     showToast('外观已恢复默认值。');
   });
 
@@ -1727,11 +1898,13 @@
     const ok = await confirmDialog(
       '导入备份',
       `将用备份里的 ${nextFolders.length} 个收藏夹替换当前数据，现有改动会被覆盖。`,
-      '导入'
+      '导入',
+      'upload'
     );
     if (!ok) return;
     folders = nextFolders;
     prefs = readPrefs(parsed?.prefs);
+    applyAccent();
     seedState = readSeed(parsed?.seed) ?? emptySeed();
     recent = readRecent(parsed?.recent);
     activeId = DEFAULT_FOLDER;
@@ -1748,11 +1921,13 @@
     const ok = await confirmDialog(
       '恢复初始数据',
       `将清空自建收藏夹、增删改、偏好与最近记录，回到初始的 ${SEED.length} 个条目。此操作不可撤销。`,
-      '恢复'
+      '恢复',
+      'reset'
     );
     if (!ok) return;
     folders = initialFolders();
     prefs = defaultPrefs();
+    applyAccent();
     seedState = emptySeed();
     recent = [];
     activeId = DEFAULT_FOLDER;
@@ -1775,7 +1950,8 @@
     return [
       { title: '添加网站', icon: 'plus', kbd: 'N', run: () => openSiteDialog(null) },
       { title: '新建收藏夹', icon: 'folder', run: () => openFolderDialog(null) },
-      { title: '切换配色', icon: 'sun', kbd: 'T', run: cycleTheme },
+      { title: '切换明暗模式', icon: 'contrast', kbd: 'T', run: cycleTheme },
+      { title: '随机主题色', icon: 'dice', run: randomAccent },
       { title: '打开设置', icon: 'settings', kbd: ',', run: () => openSettings('appearance') },
       { title: '查看快捷键', icon: 'keyboard', run: () => openSettings('about') },
       { title: '导出备份 JSON', icon: 'download', run: exportData },
@@ -1853,7 +2029,7 @@
           title: a.title,
           sub: '',
           iconEl: () => {
-            const span = el('span', 'icon');
+            const span = el('span', 'icon icon--cmd');
             span.append(svg(a.icon, 16));
             return span;
           },
@@ -2058,6 +2234,8 @@
      启动
      ==================================================================== */
 
+  hydrateIcons();
+  applyAccent();
   applyTheme();
   tickClock();
   window.setInterval(tickClock, 30000);

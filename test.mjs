@@ -50,19 +50,35 @@ for (const url of appUrls) {
   assert.ok(/^https:\/\/(github\.com|sign\.muririn\.cn)$/.test(url), `app.js 出现未预期的外链: ${url}`);
 }
 
-// 新版能力：命令面板、拖拽、图标系统、最近打开、主题分段控件
-for (const needle of ['dialog-palette', 'palette-input', 'pointerdown', 'playFlip', 'iconMode', 'beginNav.recent', 'startViewTransition']) {
+// 新版能力：命令面板、拖拽、图标系统、最近打开、主题分段控件、主题色
+for (const needle of ['dialog-palette', 'palette-input', 'pointerdown', 'playFlip', 'iconMode', 'beginNav.recent', 'startViewTransition', 'applyAccent', 'accent-hue', 'hydrateIcons']) {
   assert.ok(appSource.includes(needle) || html.includes(needle), `缺少实现: ${needle}`);
 }
-for (const id of ['dialog-palette', 'palette-input', 'palette-list', 'recent-group', 'recent-grid', 'nav-top', 'theme-system', 'iconmode-mono', 'density-compact']) {
+for (const id of ['dialog-palette', 'palette-input', 'palette-list', 'recent-group', 'recent-grid', 'nav-top', 'theme-system', 'iconmode-mono', 'density-compact', 'accent-swatches', 'accent-hue', 'accent-random']) {
   assert.ok(html.includes(`id="${id}"`), `HTML 缺少 id="${id}"`);
 }
-for (const cls of ['.palette', '.drag-ghost', '.icon--mono', '.is-compact', '.seg', '.to-top']) {
+for (const cls of ['.palette', '.drag-ghost', '.icon--mono', '.is-compact', '.seg', '.to-top', '.swatch', '.hue']) {
   assert.ok(css.includes(cls), `样式缺少 ${cls}`);
 }
+
+// 每个静态选项都要有图标：HTML 里出现的 data-icon 必须在 ICONS 表里存在
+const iconNames = new Set([...appSource.matchAll(/^\s{4}([a-zA-Z]+):\s*'</gm)].map((m) => m[1]));
+const usedIcons = [...html.matchAll(/data-icon="([a-zA-Z]+)"/g)].map((m) => m[1]);
+assert.ok(usedIcons.length >= 40, `HTML 里的图标占位太少: ${usedIcons.length}`);
+for (const name of new Set(usedIcons)) {
+  assert.ok(iconNames.has(name), `ICONS 表缺少图标: ${name}`);
+}
+assert.ok(appSource.includes('CATEGORY_ICONS'), '分类缺少图标映射');
+
+// 配色：强调色必须是可切换旋钮，且状态色不跟随主题
+assert.ok(css.includes('--accent-h') && css.includes('oklch('), '缺少可切换强调色变量');
+assert.ok(css.includes('--danger'), '缺少固定状态色');
+assert.ok(!css.includes('#faf8f3') && !css.includes('#b23a26'), '旧的暖黄纸墨配色未清理');
+assert.ok(!css.includes('mix-blend-mode: multiply'), '纸纹噪点未清理');
 assert.ok(!/https?:\/\/[^'"`\s]*favicon/i.test(appSource) || appSource.includes('${host}'), 'favicon 只能按站点域名拼接');
 
 console.log(`PASS  data: ${seed.length} 条 / ${categories.length} 个分类`);
 console.log(`PASS  html: ${new Set(referencedIds).size} 个脚本引用 id 全部存在`);
-console.log('PASS  新版能力（命令面板 / 拖拽 / 图标系统 / 最近打开）已覆盖');
+console.log(`PASS  icons: HTML 使用 ${new Set(usedIcons).size} 种图标 / ICONS 表共 ${iconNames.size} 个`);
+console.log('PASS  新版能力（命令面板 / 拖拽 / 图标系统 / 最近打开 / 主题色）已覆盖');
 console.log('PASS  静态自检通过');
