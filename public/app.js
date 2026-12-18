@@ -1,6 +1,10 @@
 (() => {
   'use strict';
 
+  /* ====================================================================
+     常量与图标
+     ==================================================================== */
+
   const CATEGORIES = window.BEGIN_CATEGORIES || [];
   const SEED = window.BEGIN_SEED || [];
   const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
@@ -10,12 +14,45 @@
     active: 'beginNav.activeFolder',
     prefs: 'beginNav.prefs',
     seed: 'beginNav.seed',
-    theme: 'beginNav.theme'
+    theme: 'beginNav.theme',
+    recent: 'beginNav.recent'
   };
   const SEED_MAP = new Map(SEED.map((s) => [s.id, s]));
+  const RECENT_MAX = 8;
   const sig = (s) => JSON.stringify([s.title, s.description, s.url, s.icon, s.category]);
 
-  /* ---------- 基础工具 ---------- */
+  // 线性图标：统一 20×20 网格、1.6 描边
+  const ICONS = {
+    open: '<path d="M8 4.5H5.6A1.6 1.6 0 0 0 4 6.1v8.3A1.6 1.6 0 0 0 5.6 16h8.3a1.6 1.6 0 0 0 1.6-1.6V12"/><path d="M11.5 3.5h5v5"/><path d="M16.5 3.5 9.6 10.4"/>',
+    edit: '<path d="M4 15.9 4.9 12.5 12.6 4.8a1.7 1.7 0 0 1 2.4 2.4L7.3 14.9z"/><path d="M11.4 6l2.4 2.4"/>',
+    up: '<path d="M10 15.5v-11"/><path d="M5.5 9 10 4.5 14.5 9"/>',
+    down: '<path d="M10 4.5v11"/><path d="M5.5 11 10 15.5 14.5 11"/>',
+    trash: '<path d="M4.5 6h11"/><path d="M8 6V4.7c0-.7.5-1.2 1.2-1.2h1.6c.7 0 1.2.5 1.2 1.2V6"/><path d="M6.3 6l.6 8.9c.05.7.6 1.1 1.2 1.1h3.8c.6 0 1.15-.45 1.2-1.1L13.7 6"/>',
+    copy: '<path d="M7.6 7.6V5.7c0-.7.5-1.2 1.2-1.2h6.5c.7 0 1.2.5 1.2 1.2v6.5c0 .7-.5 1.2-1.2 1.2h-1.9"/><rect x="3.5" y="7.6" width="9" height="9" rx="1.4"/>',
+    folder: '<path d="M3.5 6.4c0-.8.6-1.4 1.4-1.4h3.1l1.6 1.8h5.5c.8 0 1.4.6 1.4 1.4v6.4c0 .8-.6 1.4-1.4 1.4H4.9c-.8 0-1.4-.6-1.4-1.4z"/>',
+    plus: '<path d="M10 4.5v11"/><path d="M4.5 10h11"/>',
+    settings: '<path d="M3.5 6h6M13.5 6h3M3.5 14h3M10.5 14h6"/><circle cx="11.5" cy="6" r="2"/><circle cx="8.5" cy="14" r="2"/>',
+    sun: '<circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v2M10 15.4v2M2.6 10h2M15.4 10h2M4.8 4.8l1.4 1.4M13.8 13.8l1.4 1.4M4.8 15.2l1.4-1.4M13.8 6.2l1.4-1.4"/>',
+    moon: '<path d="M15.4 12.2A5.9 5.9 0 0 1 7.8 4.6a6.1 6.1 0 1 0 7.6 7.6z"/>',
+    monitor: '<rect x="3.5" y="4.5" width="13" height="9" rx="1.4"/><path d="M7.5 16.5h5M10 13.5v3"/>',
+    layout: '<rect x="3.5" y="4.5" width="13" height="11" rx="1.6"/><path d="M3.5 9h13"/>',
+    image: '<rect x="3.5" y="4.5" width="13" height="11" rx="1.6"/><circle cx="7.6" cy="8.4" r="1.1"/><path d="M4 14.5 8 11l2.8 2.4 1.9-1.5 3.3 2.6"/>',
+    star: '<path d="M10 3.6l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z"/>',
+    clock: '<circle cx="10" cy="10" r="6"/><path d="M10 6.8V10l2.2 1.5"/>',
+    search: '<circle cx="9" cy="9" r="5.5"/><path d="M13.4 13.4 17 17"/>',
+    download: '<path d="M10 3.8v8.6"/><path d="M6.4 9 10 12.6 13.6 9"/><path d="M4.5 15.8h11"/>',
+    keyboard: '<rect x="2.8" y="5.5" width="14.4" height="9" rx="1.6"/><path d="M5.8 8.6h.01M8.4 8.6h.01M11 8.6h.01M13.6 8.6h.01M6.6 11.6h6.8"/>',
+    more: '<path d="M5.6 10h.01M10 10h.01M14.4 10h.01" stroke-width="2.2"/>',
+    x: '<path d="M5.5 5.5 14.5 14.5M14.5 5.5 5.5 14.5"/>',
+    check: '<path d="M4.8 10.4 8.4 14l6.8-7.4"/>'
+  };
+
+  // 徽标色相：从一组耐看的色相里按哈希取，避免随机撞进脏色
+  const HUES = [6, 22, 38, 68, 142, 168, 190, 208, 228, 252, 282, 318, 342];
+
+  /* ====================================================================
+     基础工具
+     ==================================================================== */
 
   const $ = (id) => {
     const node = document.getElementById(id);
@@ -28,13 +65,18 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
+  const svg = (name, size = 16) => {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = `<svg viewBox="0 0 20 20" width="${size}" height="${size}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+    return tpl.content.firstElementChild;
+  };
   const uid = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`);
   const clamp = (value, min, max, fallback) => (
     Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
   );
-  const firstChar = (text) => (Array.from(String(text).trim())[0] || '·').toUpperCase();
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function normalizeUrl(input) {
     const t = String(input || '').trim();
@@ -49,17 +91,33 @@
     }
   }
 
+  const hostOf = (url) => {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+  };
   const isLocalIconPath = (path) => /^\/[A-Za-z0-9._/-]+$/.test(path) && !path.includes('..');
 
-  function resolveIcon(site) {
-    const raw = String(site.icon || '').trim();
-    if (raw.includes('/')) {
-      return isLocalIconPath(raw) ? { kind: 'image', value: raw } : { kind: 'letter', value: firstChar(site.title) };
+  function hueOf(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i += 1) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 16777619);
     }
-    return raw ? { kind: 'emoji', value: raw } : { kind: 'letter', value: firstChar(site.title) };
+    return HUES[Math.abs(h) % HUES.length];
   }
 
-  /* ---------- 数据读写 ---------- */
+  function monogram(title) {
+    const text = String(title || '').trim();
+    if (!text) return '·';
+    const first = Array.from(text)[0];
+    if (/[\u3400-\u9fff\uf900-\ufaff]/.test(first)) return first;
+    const words = text.split(/[\s·\-_./]+/).filter(Boolean);
+    if (words.length >= 2) return (Array.from(words[0])[0] + Array.from(words[1])[0]).toUpperCase();
+    return first.toUpperCase();
+  }
+
+  /* ====================================================================
+     数据读写
+     ==================================================================== */
 
   function readJson(key) {
     try {
@@ -75,6 +133,8 @@
     icons: true,
     desc: true,
     rule: true,
+    recent: true,
+    iconMode: 'mono',
     colWide: 15,
     colCompact: 9,
     gap: 0.6,
@@ -94,11 +154,14 @@
     if (!value || typeof value !== 'object') return base;
     const bool = (key) => (typeof value[key] === 'boolean' ? value[key] : base[key]);
     const order = ['default', 'count', 'name'].includes(value.groupOrder) ? value.groupOrder : base.groupOrder;
+    const iconMode = ['mono', 'emoji', 'favicon'].includes(value.iconMode) ? value.iconMode : base.iconMode;
     return {
       compact: bool('compact'),
       icons: bool('icons'),
       desc: bool('desc'),
       rule: bool('rule'),
+      recent: bool('recent'),
+      iconMode,
       colWide: clamp(Number(value.colWide), 7, 20, base.colWide),
       colCompact: clamp(Number(value.colCompact), 7, 20, base.colCompact),
       gap: clamp(Number(value.gap), 0, 1.5, base.gap),
@@ -151,9 +214,14 @@
     return { seen, removed: Array.isArray(value.removed) ? value.removed.filter((v) => typeof v === 'string') : [] };
   }
 
+  const readRecent = (value) => (Array.isArray(value)
+    ? [...new Set(value.filter((v) => typeof v === 'string'))].slice(0, RECENT_MAX)
+    : []);
+
   let folders = readFolders(readJson(KEYS.folders)) ?? initialFolders();
   let seedState = readSeed(readJson(KEYS.seed)) ?? emptySeed();
   let prefs = readPrefs(readJson(KEYS.prefs));
+  let recent = readRecent(readJson(KEYS.recent));
   let activeId = (() => {
     try {
       const saved = localStorage.getItem(KEYS.active);
@@ -175,12 +243,18 @@
     return null;
   }
 
+  const siteById = (id) => {
+    const found = findSite(id);
+    return found ? found.folder.sites[found.index] : null;
+  };
+
   function save() {
     try {
       localStorage.setItem(KEYS.folders, JSON.stringify(folders));
       localStorage.setItem(KEYS.active, activeId);
       localStorage.setItem(KEYS.prefs, JSON.stringify(prefs));
       localStorage.setItem(KEYS.seed, JSON.stringify(seedState));
+      localStorage.setItem(KEYS.recent, JSON.stringify(recent));
     } catch {
       if (!storageDenied) {
         storageDenied = true;
@@ -235,7 +309,9 @@
     return added;
   }
 
-  /* ---------- DOM 引用 ---------- */
+  /* ====================================================================
+     DOM 引用
+     ==================================================================== */
 
   const dom = {
     toolbar: $('nav-toolbar'),
@@ -244,10 +320,20 @@
     board: $('nav-board'),
     empty: $('nav-empty'),
     filter: $('nav-filter'),
+    filterClear: $('nav-filter-clear'),
+    filterKbd: $('nav-filter-kbd'),
     menu: $('nav-menu'),
     toast: $('nav-toast'),
     toastText: $('nav-toast-text'),
     toastUndo: $('nav-toast-undo'),
+    toTop: $('nav-top'),
+    greeting: $('hero-greeting'),
+    clock: $('hero-clock'),
+    date: $('hero-date'),
+    recentGroup: $('recent-group'),
+    recentGrid: $('recent-grid'),
+    recentCount: $('recent-count'),
+    recentClear: $('recent-clear'),
     dialogSite: $('dialog-site'),
     dialogSiteTitle: $('dialog-site-title'),
     formSite: $('form-site'),
@@ -265,16 +351,21 @@
     formFolder: $('form-folder'),
     folderName: $('folder-name'),
     folderIcon: $('folder-icon'),
+    folderIconPreview: $('folder-icon-preview'),
     folderError: $('folder-error'),
     dialogConfirm: $('dialog-confirm'),
     confirmTitle: $('confirm-title'),
     confirmBody: $('confirm-body'),
     confirmOk: $('confirm-ok'),
     dialogSettings: $('dialog-settings'),
-    prefCompact: $('pref-compact'),
+    dialogPalette: $('dialog-palette'),
+    paletteInput: $('palette-input'),
+    paletteList: $('palette-list'),
+    paletteEmpty: $('palette-empty'),
     prefIcons: $('pref-icons'),
     prefDesc: $('pref-desc'),
     prefRule: $('pref-rule'),
+    prefRecent: $('pref-recent'),
     prefCol: $('pref-col'),
     prefColOut: $('pref-col-out'),
     prefGap: $('pref-gap'),
@@ -286,27 +377,46 @@
     dataError: $('data-error')
   };
 
-  /* ---------- 提示条 ---------- */
+  /* ====================================================================
+     提示条与确认框
+     ==================================================================== */
 
   let toastTimer = 0;
+  let toastOutTimer = 0;
   let toastUndo = null;
 
   function hideToast() {
     window.clearTimeout(toastTimer);
+    window.clearTimeout(toastOutTimer);
     dom.toast.hidden = true;
+    dom.toast.classList.remove('is-out');
     toastUndo = null;
   }
 
   function showToast(text, undo) {
     window.clearTimeout(toastTimer);
+    window.clearTimeout(toastOutTimer);
     toastUndo = undo ?? null;
     dom.toastText.textContent = text;
     dom.toastUndo.hidden = !undo;
+    const ms = undo ? 9000 : 4500;
+    dom.toast.style.setProperty('--toast-ms', `${ms}ms`);
+    dom.toast.classList.remove('is-out');
     dom.toast.hidden = false;
+    // 重新触发入场与进度条动画
     dom.toast.style.animation = 'none';
     void dom.toast.offsetWidth;
     dom.toast.style.animation = '';
-    toastTimer = window.setTimeout(hideToast, undo ? 9000 : 4500);
+    const bar = dom.toast.querySelector('.toast-bar');
+    if (bar) {
+      bar.style.animation = 'none';
+      void bar.offsetWidth;
+      bar.style.animation = '';
+    }
+    toastTimer = window.setTimeout(() => {
+      dom.toast.classList.add('is-out');
+      toastOutTimer = window.setTimeout(hideToast, 240);
+    }, ms);
   }
 
   dom.toastUndo.addEventListener('click', () => {
@@ -314,8 +424,6 @@
     hideToast();
     fn?.();
   });
-
-  /* ---------- 确认框 ---------- */
 
   function confirmDialog(title, body, okLabel = '确定') {
     return new Promise((resolve) => {
@@ -332,13 +440,23 @@
     });
   }
 
-  [dom.dialogSite, dom.dialogFolder, dom.dialogSettings].forEach((dialog) => {
+  const allDialogs = [dom.dialogSite, dom.dialogFolder, dom.dialogConfirm, dom.dialogSettings, dom.dialogPalette];
+  allDialogs.forEach((dialog) => {
     dialog.querySelectorAll('[data-close]').forEach((btn) => {
       btn.addEventListener('click', () => dialog.close());
     });
+    // 点遮罩关闭：只有点在对话框矩形之外才算
+    dialog.addEventListener('pointerdown', (e) => {
+      if (e.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const outside = e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom;
+      if (outside) dialog.close();
+    });
   });
 
-  /* ---------- 右键 / 更多菜单 ---------- */
+  /* ====================================================================
+     菜单
+     ==================================================================== */
 
   let menuReturnFocus = null;
 
@@ -346,6 +464,7 @@
     if (dom.menu.hidden) return;
     dom.menu.hidden = true;
     dom.menu.replaceChildren();
+    document.querySelectorAll('.more.menu-open').forEach((node) => node.classList.remove('menu-open'));
     if (restoreFocus) menuReturnFocus?.focus?.();
     menuReturnFocus = null;
   }
@@ -355,9 +474,16 @@
     dom.menu.replaceChildren();
     for (const item of items) {
       if (item.separator) dom.menu.append(document.createElement('hr'));
-      const btn = el('button', item.danger ? 'is-danger' : '', item.label);
+      const btn = el('button');
       btn.type = 'button';
       btn.setAttribute('role', 'menuitem');
+      if (item.danger) btn.classList.add('is-danger');
+      if (item.icon) {
+        const iconWrap = el('span', 'menu-icon');
+        iconWrap.append(svg(item.icon, 15));
+        btn.append(iconWrap);
+      }
+      btn.append(el('span', 'menu-label', item.label));
       btn.addEventListener('click', () => {
         closeMenu(false);
         item.run();
@@ -372,6 +498,8 @@
     const top = Math.min(Math.max(8, y), window.innerHeight - rect.height - 8);
     dom.menu.style.left = `${left}px`;
     dom.menu.style.top = `${top}px`;
+    dom.menu.style.setProperty('--menu-origin', `${y > window.innerHeight - rect.height - 8 ? 'bottom' : 'top'} ${x > window.innerWidth - rect.width - 8 ? 'right' : 'left'}`);
+    if (returnFocus?.classList.contains('more')) returnFocus.classList.add('menu-open');
     dom.menu.querySelector('button')?.focus();
   }
 
@@ -389,47 +517,108 @@
     }
   });
 
-  /* ---------- 渲染：图标与卡片 ---------- */
+  /* ====================================================================
+     图标渲染
+     ==================================================================== */
 
-  function buildIcon(site) {
-    const icon = resolveIcon(site);
+  function paintMono(span, site) {
+    span.className = 'icon icon--mono';
+    span.replaceChildren();
+    span.style.setProperty('--tile-h', String(hueOf(site.url || site.title)));
+    span.textContent = monogram(site.title);
+  }
+
+  function paintImage(span, src, site) {
+    span.className = 'icon icon--favicon';
+    span.replaceChildren();
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    img.width = 32;
+    img.height = 32;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.draggable = false;
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => paintMono(span, site), { once: true });
+    span.append(img);
+  }
+
+  function buildIcon(site, mode = prefs.iconMode) {
     const span = el('span', 'icon');
     span.setAttribute('aria-hidden', 'true');
-    if (icon.kind === 'image') {
-      const img = document.createElement('img');
-      img.src = icon.value;
-      img.alt = '';
-      img.width = 32;
-      img.height = 32;
-      img.loading = 'lazy';
-      img.addEventListener('error', () => {
-        span.className = 'icon icon--letter';
-        span.textContent = firstChar(site.title);
-      });
-      span.append(img);
-    } else if (icon.kind === 'emoji') {
-      span.textContent = icon.value;
-    } else {
-      span.classList.add('icon--letter');
-      span.textContent = icon.value;
+    const raw = String(site.icon || '').trim();
+    if (raw.includes('/')) {
+      if (isLocalIconPath(raw)) paintImage(span, raw, site);
+      else paintMono(span, site);
+      return span;
     }
+    if (mode === 'emoji' && raw) {
+      span.classList.add('icon--emoji');
+      span.textContent = raw;
+      return span;
+    }
+    if (mode === 'favicon') {
+      const host = hostOf(site.url);
+      if (host) {
+        paintImage(span, `https://${host}/favicon.ico`, site);
+        return span;
+      }
+    }
+    paintMono(span, site);
     return span;
+  }
+
+  /* ====================================================================
+     渲染：卡片
+     ==================================================================== */
+
+  function openSite(site) {
+    window.open(site.url, '_blank', 'noopener,noreferrer');
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.cssText = 'position:fixed;top:-100px;opacity:0';
+      document.body.append(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      area.remove();
+      return ok;
+    }
   }
 
   function siteMenu(site) {
     return [
-      { label: '编辑', run: () => openSiteDialog(site) },
-      { label: '上移', run: () => moveSite(site.id, -1, true) },
-      { label: '下移', run: () => moveSite(site.id, 1, true) },
-      { label: '删除', run: () => deleteSite(site.id), danger: true, separator: true }
+      { label: '打开', icon: 'open', run: () => openSite(site) },
+      {
+        label: '复制网址',
+        icon: 'copy',
+        run: async () => {
+          const ok = await copyText(site.url);
+          showToast(ok ? `已复制 ${hostOf(site.url)}` : '复制失败，浏览器不允许访问剪贴板。');
+        }
+      },
+      { label: '编辑', icon: 'edit', run: () => openSiteDialog(site), separator: true },
+      { label: '上移', icon: 'up', run: () => moveSite(site.id, -1, true) },
+      { label: '下移', icon: 'down', run: () => moveSite(site.id, 1, true) },
+      { label: '删除', icon: 'trash', run: () => deleteSite(site.id), danger: true, separator: true }
     ];
   }
 
-  function buildCell(site) {
+  function buildCell(site, index = 0) {
     const li = el('li', 'cell');
     li.dataset.id = site.id;
     li.dataset.category = site.category;
-    li.draggable = true;
+    li.site = site;
+    li.style.setProperty('--cell-i', String(Math.min(index, 14)));
 
     const link = document.createElement('a');
     link.href = site.url;
@@ -439,9 +628,13 @@
     link.append(buildIcon(site));
 
     const text = el('span', 'cell-text');
-    text.append(el('span', 'site-name', site.title));
-    if (site.description) text.append(el('span', 'site-desc', site.description));
+    const name = el('span', 'site-name', site.title);
+    const desc = el('span', site.description ? 'site-desc' : 'site-desc site-desc--host',
+      site.description || hostOf(site.url));
+    text.append(name, desc);
     link.append(text);
+    li.nameNode = name;
+    li.descNode = desc;
 
     link.addEventListener('keydown', (e) => {
       if (!e.altKey) return;
@@ -454,20 +647,22 @@
       }
     });
 
-    const more = el('button', 'more', '⋯');
+    const more = el('button', 'more');
     more.type = 'button';
     more.setAttribute('aria-label', `管理 ${site.title}`);
     more.setAttribute('aria-haspopup', 'menu');
+    more.append(svg('more', 16));
     more.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       const rect = more.getBoundingClientRect();
-      openMenu(rect.left, rect.bottom + 4, siteMenu(site), more);
+      openMenu(rect.right - 40, rect.bottom + 6, siteMenu(site), more);
     });
 
     li.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (drag) return; // 长按拖拽中不弹菜单
       openMenu(e.clientX, e.clientY, siteMenu(site), more);
     });
 
@@ -475,7 +670,54 @@
     return li;
   }
 
-  /* ---------- 渲染：收藏夹、分组、跳转 ---------- */
+  function buildRecentCell(site) {
+    const li = el('li', 'cell');
+    li.dataset.id = site.id;
+    li.site = site;
+
+    const link = document.createElement('a');
+    link.href = site.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.draggable = false;
+    link.append(buildIcon(site));
+    const text = el('span', 'cell-text');
+    text.append(el('span', 'site-name', site.title));
+    link.append(text);
+    li.append(link);
+
+    li.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openMenu(e.clientX, e.clientY, [
+        { label: '打开', icon: 'open', run: () => openSite(site) },
+        {
+          label: '复制网址',
+          icon: 'copy',
+          run: async () => {
+            const ok = await copyText(site.url);
+            showToast(ok ? `已复制 ${hostOf(site.url)}` : '复制失败，浏览器不允许访问剪贴板。');
+          }
+        },
+        { label: '从最近记录移除', icon: 'x', run: () => removeRecent(site.id), separator: true }
+      ], null);
+    });
+
+    return li;
+  }
+
+  /* ====================================================================
+     渲染：收藏夹、分组、跳转、最近
+     ==================================================================== */
+
+  function switchFolder(id) {
+    if (!folders.some((f) => f.id === id)) return;
+    activeId = id;
+    introPending = true;
+    save();
+    renderFolders();
+    renderBoard();
+  }
 
   function renderFolders() {
     dom.folders.replaceChildren();
@@ -488,11 +730,7 @@
       btn.append(document.createTextNode(folder.name));
       btn.append(el('span', 'folder-count', String(folder.sites.length)));
       btn.addEventListener('click', () => {
-        if (activeId === folder.id) return;
-        activeId = folder.id;
-        save();
-        renderFolders();
-        renderBoard();
+        if (activeId !== folder.id) switchFolder(folder.id);
       });
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
@@ -502,35 +740,37 @@
         if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
           e.preventDefault();
           const rect = btn.getBoundingClientRect();
-          openMenu(rect.left, rect.bottom + 4, folderMenu(folder), btn);
+          openMenu(rect.left, rect.bottom + 6, folderMenu(folder), btn);
         }
       });
       dom.folders.append(btn);
     }
 
-    const addBtn = el('button', 'folder folder--new', '+ 新建收藏夹');
+    const addBtn = el('button', 'folder folder--new');
     addBtn.type = 'button';
+    addBtn.append(svg('plus', 13), el('span', '', '新建收藏夹'));
     addBtn.addEventListener('click', () => openFolderDialog(null));
     dom.folders.append(addBtn);
 
-    const manageBtn = el('button', 'folder', '⋯');
+    const manageBtn = el('button', 'folder folder--manage');
     manageBtn.type = 'button';
     manageBtn.title = '管理当前收藏夹';
     manageBtn.setAttribute('aria-label', '管理当前收藏夹');
+    manageBtn.append(svg('more', 16));
     manageBtn.addEventListener('click', () => {
       const rect = manageBtn.getBoundingClientRect();
-      openMenu(rect.left, rect.bottom + 4, folderMenu(activeFolder()), manageBtn);
+      openMenu(rect.right - 40, rect.bottom + 6, folderMenu(activeFolder()), manageBtn);
     });
     dom.folders.append(manageBtn);
   }
 
   function folderMenu(folder) {
     const items = [
-      { label: '重命名 / 换图标', run: () => openFolderDialog(folder.id) },
-      { label: '在此收藏夹添加网站', run: () => openSiteDialog(null, folder.id) }
+      { label: '重命名 / 换图标', icon: 'edit', run: () => openFolderDialog(folder.id) },
+      { label: '在此收藏夹添加网站', icon: 'plus', run: () => openSiteDialog(null, folder.id) }
     ];
     if (folder.id !== DEFAULT_FOLDER) {
-      items.push({ label: '删除收藏夹', run: () => void deleteFolder(folder.id), danger: true, separator: true });
+      items.push({ label: '删除收藏夹', icon: 'trash', run: () => void deleteFolder(folder.id), danger: true, separator: true });
     }
     return items;
   }
@@ -566,7 +806,7 @@
     }
 
     const grid = el('ul', 'grid');
-    for (const site of sites) grid.append(buildCell(site));
+    sites.forEach((site, index) => grid.append(buildCell(site, index)));
     wrap.append(grid);
     return wrap;
   }
@@ -575,6 +815,7 @@
     dom.jumps.replaceChildren(...categories.map((cat) => {
       const link = el('a', 'jump', cat.name);
       link.href = `#cat-${cat.id}`;
+      link.dataset.cat = cat.id;
       link.addEventListener('click', () => {
         const target = document.getElementById(`cat-${cat.id}`);
         if (target instanceof HTMLDetailsElement) target.open = true;
@@ -584,10 +825,27 @@
     dom.jumps.hidden = categories.length === 0;
   }
 
+  function renderRecent() {
+    const ids = recent.filter((id) => siteById(id));
+    if (ids.length !== recent.length) recent = ids;
+    const visible = prefs.recent && ids.length > 0;
+    dom.recentGroup.hidden = !visible;
+    if (!visible) {
+      dom.recentGrid.replaceChildren();
+      return;
+    }
+    dom.recentCount.textContent = String(ids.length);
+    dom.recentGrid.replaceChildren(...ids.map((id) => buildRecentCell(siteById(id))));
+  }
+
+  let introPending = true;
+
   function renderBoard() {
     const folder = activeFolder();
     const board = dom.board;
     board.className = 'board';
+    board.classList.toggle('is-intro', introPending);
+    introPending = false;
     board.classList.toggle('is-compact', prefs.compact);
     board.classList.toggle('no-icons', !prefs.icons);
     board.classList.toggle('no-desc', !prefs.desc);
@@ -608,10 +866,31 @@
       board.replaceChildren(buildGroup(folder.name, '', folder.sites));
       renderJumps([]);
     }
+    renderRecent();
     applyFilter();
+    updateSpy();
   }
 
-  /* ---------- 筛选 ---------- */
+  /* ====================================================================
+     筛选
+     ==================================================================== */
+
+  function highlight(node, text, query) {
+    if (!query) {
+      node.textContent = text;
+      return;
+    }
+    const idx = text.toLowerCase().indexOf(query);
+    if (idx === -1) {
+      node.textContent = text;
+      return;
+    }
+    node.replaceChildren(
+      document.createTextNode(text.slice(0, idx)),
+      el('mark', 'hit', text.slice(idx, idx + query.length)),
+      document.createTextNode(text.slice(idx + query.length))
+    );
+  }
 
   function applyFilter() {
     const query = dom.filter.value.trim().toLowerCase();
@@ -623,11 +902,18 @@
       if (!group.dataset.total) group.dataset.total = String(total);
       let shown = 0;
       for (const cell of cells) {
-        const hit = !query
-          || (cell.textContent || '').toLowerCase().includes(query)
-          || (cell.querySelector('a')?.href || '').toLowerCase().includes(query);
+        const site = cell.site;
+        const hay = site
+          ? `${site.title} ${site.description} ${site.url}`.toLowerCase()
+          : (cell.textContent || '').toLowerCase();
+        const hit = !query || hay.includes(query);
         cell.hidden = !hit;
         if (hit) shown += 1;
+        if (site && cell.nameNode) {
+          highlight(cell.nameNode, site.title, query);
+          const descText = site.description || hostOf(site.url);
+          if (cell.descNode) highlight(cell.descNode, descText, query);
+        }
       }
       matched += shown;
       const count = group.querySelector('.count');
@@ -642,6 +928,9 @@
     }
 
     dom.jumps.hidden = ![...dom.jumps.querySelectorAll('.jump')].some((a) => !a.hidden);
+    dom.filterClear.hidden = !dom.filter.value;
+    dom.filterKbd.hidden = Boolean(dom.filter.value);
+    dom.recentGroup.hidden = !(prefs.recent && recent.some((id) => siteById(id))) || Boolean(query);
 
     const folder = activeFolder();
     if (query) {
@@ -663,8 +952,60 @@
       applyFilter();
     }
   });
+  dom.filterClear.addEventListener('click', () => {
+    dom.filter.value = '';
+    applyFilter();
+    dom.filter.focus();
+  });
 
-  /* ---------- 排序与删除 ---------- */
+  /* ====================================================================
+     最近打开
+     ==================================================================== */
+
+  function pushRecent(id) {
+    if (!siteById(id)) return;
+    recent = [id, ...recent.filter((v) => v !== id)].slice(0, RECENT_MAX);
+    try { localStorage.setItem(KEYS.recent, JSON.stringify(recent)); } catch { /* 忽略 */ }
+    window.setTimeout(renderRecent, 0);
+  }
+
+  function removeRecent(id) {
+    recent = recent.filter((v) => v !== id);
+    save();
+    renderRecent();
+    showToast('已从最近记录移除。');
+  }
+
+  function clearRecent() {
+    if (!recent.length) return;
+    const snapshot = [...recent];
+    recent = [];
+    save();
+    renderRecent();
+    showToast('已清除最近打开记录。', () => {
+      recent = snapshot;
+      save();
+      renderRecent();
+    });
+  }
+
+  dom.recentClear.addEventListener('click', clearRecent);
+
+  function onCardActivate(e) {
+    if (Date.now() < suppressClickUntil) return;
+    const cell = e.target.closest?.('.cell');
+    if (!cell?.dataset.id) return;
+    if (e.type === 'auxclick' && e.button !== 1) return;
+    pushRecent(cell.dataset.id);
+  }
+  dom.board.addEventListener('click', onCardActivate);
+  dom.board.addEventListener('auxclick', onCardActivate);
+  dom.recentGrid.addEventListener('click', onCardActivate);
+  dom.recentGrid.addEventListener('auxclick', onCardActivate);
+
+  /* ====================================================================
+     排序与删除
+     ==================================================================== */
 
   function moveSite(id, direction, focusAfter = false) {
     const found = findSite(id);
@@ -682,11 +1023,13 @@
       showToast(direction < 0 ? '已经是第一个了。' : '已经是最后一个了。');
       return;
     }
+    const rects = captureRects();
     const a = positions[pos];
     const b = positions[target];
     [folder.sites[a], folder.sites[b]] = [folder.sites[b], folder.sites[a]];
     save();
     renderBoard();
+    playFlip(rects);
     if (focusAfter) {
       dom.board.querySelector(`.cell[data-id="${CSS.escape(id)}"] a`)?.focus();
     }
@@ -744,112 +1087,245 @@
     });
   }
 
-  /* ---------- 拖动排序 ---------- */
+  /* ====================================================================
+     拖拽（指针事件 + FLIP 动画）
+     ==================================================================== */
 
-  let dragId = null;
+  let drag = null;
+  let dragFrameId = 0;
+  let suppressClickUntil = 0;
+
+  function captureRects() {
+    const map = new Map();
+    for (const cell of dom.board.querySelectorAll('.cell')) {
+      map.set(cell.dataset.id, cell.getBoundingClientRect());
+    }
+    return map;
+  }
+
+  function playFlip(map) {
+    if (!map || map.size === 0 || reducedMotion()) return;
+    const moving = [];
+    for (const cell of dom.board.querySelectorAll('.cell')) {
+      const prev = map.get(cell.dataset.id);
+      if (!prev) continue;
+      const next = cell.getBoundingClientRect();
+      const dx = prev.left - next.left;
+      const dy = prev.top - next.top;
+      if (!dx && !dy) continue;
+      cell.style.animation = 'none';
+      cell.style.transition = 'none';
+      cell.style.transform = `translate(${dx}px, ${dy}px)`;
+      moving.push(cell);
+    }
+    if (!moving.length) return;
+    void dom.board.offsetWidth;
+    for (const cell of moving) {
+      cell.style.transition = 'transform 0.36s cubic-bezier(0.16, 1, 0.3, 1)';
+      cell.style.transform = '';
+    }
+    window.setTimeout(() => {
+      for (const cell of moving) cell.style.transition = '';
+    }, 380);
+  }
 
   function clearDropMarks() {
-    dom.board.querySelectorAll('.is-over').forEach((node) => node.classList.remove('is-over'));
+    document.querySelectorAll('.drop-before, .drop-after, .group.is-over, .folder.is-drop-target')
+      .forEach((node) => node.classList.remove('drop-before', 'drop-after', 'is-over', 'is-drop-target'));
   }
 
-  function markDropTarget(target) {
+  function moveGhost(x, y) {
+    if (!drag?.ghost) return;
+    drag.ghost.style.transform = `translate3d(${Math.round(x - drag.offsetX)}px, ${Math.round(y - drag.offsetY)}px, 0) scale(1.03) rotate(-1.2deg)`;
+  }
+
+  function updateDropTarget(x, y) {
     clearDropMarks();
-    const cell = target.closest?.('.cell');
-    if (cell && cell.dataset.id !== dragId) {
-      cell.classList.add('is-over');
+    drag.target = null;
+    const under = document.elementFromPoint(x, y);
+    if (!under) return;
+
+    const folderTab = under.closest?.('.folder[data-folder]');
+    if (folderTab) {
+      folderTab.classList.add('is-drop-target');
+      drag.target = { kind: 'folder', folderId: folderTab.dataset.folder };
       return;
     }
-    const group = target.closest?.('.group');
-    if (group) {
+
+    const group = under.closest?.('.group');
+    if (!group || group.classList.contains('group--recent')) return;
+
+    const cell = under.closest('.cell');
+    if (cell && cell.dataset.id !== drag.id) {
+      const rect = cell.getBoundingClientRect();
+      const after = x > rect.left + rect.width / 2;
+      cell.classList.add(after ? 'drop-after' : 'drop-before');
+      drag.target = { kind: 'cell', id: cell.dataset.id, after, group };
+    } else if (cell) {
+      drag.target = null;
+    } else {
       group.classList.add('is-over');
       if (group instanceof HTMLDetailsElement) group.open = true;
+      drag.target = { kind: 'group', group };
     }
   }
 
-  dom.board.addEventListener('dragstart', (e) => {
-    const cell = e.target.closest?.('.cell');
-    if (!cell?.dataset.id) {
-      e.preventDefault();
+  function dragAutoScroll() {
+    if (!drag?.started) return;
+    const edge = 96;
+    let v = 0;
+    if (drag.y < edge) v = -Math.ceil((edge - drag.y) / 5);
+    else if (drag.y > window.innerHeight - edge) v = Math.ceil((drag.y - (window.innerHeight - edge)) / 5);
+    if (v) window.scrollBy(0, v);
+    dragFrameId = window.requestAnimationFrame(dragAutoScroll);
+  }
+
+  function startDrag() {
+    if (!drag || drag.started) return;
+    const rect = drag.cell.getBoundingClientRect();
+    drag.started = true;
+    drag.offsetX = drag.x - rect.left;
+    drag.offsetY = drag.y - rect.top;
+    const ghost = drag.cell.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.style.width = `${rect.width}px`;
+    ghost.style.height = `${rect.height}px`;
+    document.body.append(ghost);
+    drag.ghost = ghost;
+    drag.cell.classList.add('is-dragging');
+    document.documentElement.classList.add('is-dragging-card');
+    moveGhost(drag.x, drag.y);
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch { /* 忽略 */ } }
+    dragFrameId = window.requestAnimationFrame(dragAutoScroll);
+  }
+
+  function endDrag(apply) {
+    if (!drag) return;
+    const state = drag;
+    drag = null;
+    window.clearTimeout(state.timer);
+    window.cancelAnimationFrame(dragFrameId);
+    clearDropMarks();
+    state.ghost?.remove();
+    state.cell.classList.remove('is-dragging');
+    document.documentElement.classList.remove('is-dragging-card');
+    if (!state.started) return;
+    suppressClickUntil = Date.now() + 320;
+    if (apply && state.target) applyDrop(state.id, state.target);
+  }
+
+  function applyDrop(id, target) {
+    const found = findSite(id);
+    if (!found) return;
+
+    if (target.kind === 'folder') {
+      const dest = folders.find((f) => f.id === target.folderId);
+      if (!dest || dest.id === found.folder.id) return;
+      const [site] = found.folder.sites.splice(found.index, 1);
+      if (!isDefaultFolder(dest)) site.category = 'favorites';
+      dest.sites.push(site);
+      activeId = dest.id;
+      save();
+      renderFolders();
+      renderBoard();
+      showToast(`已移到收藏夹「${dest.name}」。`);
       return;
     }
-    dragId = cell.dataset.id;
-    cell.classList.add('is-dragging');
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', dragId);
-    }
-  });
-
-  dom.board.addEventListener('dragover', (e) => {
-    if (!dragId) return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-    markDropTarget(e.target);
-  });
-
-  dom.board.addEventListener('dragenter', (e) => {
-    if (!dragId) return;
-    e.preventDefault();
-    markDropTarget(e.target);
-  });
-
-  dom.board.addEventListener('dragleave', (e) => {
-    if (!dom.board.contains(e.relatedTarget)) clearDropMarks();
-  });
-
-  dom.board.addEventListener('drop', (e) => {
-    if (!dragId) return;
-    e.preventDefault();
-    const id = dragId;
-    const cell = e.target.closest?.('.cell');
-    const group = e.target.closest?.('.group');
-    clearDropMarks();
-    if (!group) return;
 
     const folder = activeFolder();
     const from = folder.sites.findIndex((s) => s.id === id);
     if (from === -1) return;
-    if (cell && cell.dataset.id === id) return;
+    const groupCat = target.group.dataset.category;
+    const rects = captureRects();
     const [site] = folder.sites.splice(from, 1);
-
-    const groupCat = group.dataset.category;
     if (isDefaultFolder(folder) && CATEGORY_IDS.includes(groupCat)) site.category = groupCat;
 
-    if (cell && cell.dataset.id && cell.dataset.id !== id) {
-      const targetIndex = folder.sites.findIndex((s) => s.id === cell.dataset.id);
-      if (targetIndex !== -1) {
-        const rect = cell.getBoundingClientRect();
-        const after = e.clientX > rect.left + rect.width / 2;
-        folder.sites.splice(targetIndex + (after ? 1 : 0), 0, site);
-      } else {
-        folder.sites.push(site);
-      }
+    if (target.kind === 'cell') {
+      const idx = folder.sites.findIndex((s) => s.id === target.id);
+      if (idx === -1) folder.sites.push(site);
+      else folder.sites.splice(idx + (target.after ? 1 : 0), 0, site);
     } else {
-      folder.sites.push(site);
+      let insertAt = folder.sites.length;
+      if (isDefaultFolder(folder) && CATEGORY_IDS.includes(groupCat)) {
+        let last = -1;
+        folder.sites.forEach((s, i) => { if (s.category === groupCat) last = i; });
+        insertAt = last === -1 ? folder.sites.length : last + 1;
+      }
+      folder.sites.splice(insertAt, 0, site);
     }
+
     save();
     renderFolders();
     renderBoard();
+    playFlip(rects);
+  }
+
+  dom.board.addEventListener('pointerdown', (e) => {
+    if (drag) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const cell = e.target.closest?.('.cell');
+    if (!cell?.dataset.id || e.target.closest('.more')) return;
+    drag = {
+      id: cell.dataset.id,
+      cell,
+      x: e.clientX,
+      y: e.clientY,
+      started: false,
+      touch: e.pointerType !== 'mouse',
+      timer: 0,
+      ghost: null,
+      target: null,
+      offsetX: 0,
+      offsetY: 0
+    };
+    if (drag.touch) drag.timer = window.setTimeout(startDrag, 260);
   });
 
-  dom.board.addEventListener('dragend', () => {
-    dragId = null;
-    clearDropMarks();
-    dom.board.querySelectorAll('.is-dragging').forEach((node) => node.classList.remove('is-dragging'));
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.started) {
+      const dist = Math.hypot(dx, dy);
+      if (drag.touch) {
+        if (dist > 10) { window.clearTimeout(drag.timer); drag = null; }
+        return;
+      }
+      if (dist > 5) startDrag();
+      else return;
+    }
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    moveGhost(e.clientX, e.clientY);
+    updateDropTarget(e.clientX, e.clientY);
   });
+
+  document.addEventListener('pointerup', () => endDrag(true));
+  document.addEventListener('pointercancel', () => endDrag(false));
+  document.addEventListener('touchmove', (e) => {
+    if (drag?.started) e.preventDefault();
+  }, { passive: false });
+  document.addEventListener('click', (e) => {
+    if (Date.now() < suppressClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   dom.board.addEventListener('contextmenu', (e) => {
     if (e.target.closest?.('.cell')) return;
     e.preventDefault();
     openMenu(e.clientX, e.clientY, [
-      { label: '添加网站', run: () => openSiteDialog(null) },
-      { label: '新建收藏夹', run: () => openFolderDialog(null) },
-      { label: '筛选站内条目', run: () => dom.filter.focus() },
-      { label: '设置', run: () => openSettings(), separator: true }
+      { label: '添加网站', icon: 'plus', run: () => openSiteDialog(null) },
+      { label: '新建收藏夹', icon: 'folder', run: () => openFolderDialog(null) },
+      { label: '筛选站内条目', icon: 'search', run: () => dom.filter.focus() },
+      { label: '打开设置', icon: 'settings', run: () => openSettings(), separator: true }
     ], null);
   });
 
-  /* ---------- 添加 / 编辑网站 ---------- */
+  /* ====================================================================
+     添加 / 编辑网站
+     ==================================================================== */
 
   let editingSiteId = null;
 
@@ -859,21 +1335,14 @@
 
   function updateIconPreview() {
     const preview = dom.siteIconPreview;
-    preview.replaceChildren();
-    const icon = resolveIcon({ icon: dom.siteIcon.value, title: dom.siteTitle.value || '·' });
-    preview.className = `icon icon--preview${icon.kind === 'letter' ? ' icon--letter' : ''}`;
-    if (icon.kind === 'image') {
-      const img = document.createElement('img');
-      img.src = icon.value;
-      img.alt = '';
-      img.addEventListener('error', () => {
-        preview.replaceChildren();
-        preview.textContent = resolveIcon({ icon: '', title: dom.siteTitle.value || '·' }).value;
-      });
-      preview.append(img);
-    } else {
-      preview.textContent = icon.value;
-    }
+    const draft = {
+      icon: dom.siteIcon.value,
+      title: dom.siteTitle.value || '·',
+      url: normalizeUrl(dom.siteUrl.value) || 'https://x'
+    };
+    preview.replaceWith(Object.assign(buildIcon(draft), { id: 'site-icon-preview' }));
+    dom.siteIconPreview = $('site-icon-preview');
+    dom.siteIconPreview.classList.add('icon--preview');
   }
 
   function fillSelect(select, options, value) {
@@ -916,6 +1385,7 @@
   dom.siteFolder.addEventListener('change', refreshCategoryVisibility);
   dom.siteIcon.addEventListener('input', updateIconPreview);
   dom.siteTitle.addEventListener('input', updateIconPreview);
+  dom.siteUrl.addEventListener('input', updateIconPreview);
 
   $('site-autofill').addEventListener('click', () => {
     const url = normalizeUrl(dom.siteUrl.value);
@@ -992,7 +1462,9 @@
     renderBoard();
   });
 
-  /* ---------- 收藏夹新建 / 改名 ---------- */
+  /* ====================================================================
+     收藏夹新建 / 改名
+     ==================================================================== */
 
   let editingFolderId = null;
 
@@ -1002,11 +1474,16 @@
     dom.dialogFolderTitle.textContent = folder ? '修改收藏夹' : '新建收藏夹';
     dom.folderName.value = folder?.name ?? '';
     dom.folderIcon.value = folder?.icon ?? '';
+    dom.folderIconPreview.textContent = folder?.icon || '📁';
     dom.folderError.hidden = true;
     dom.folderError.textContent = '';
     dom.dialogFolder.showModal();
     dom.folderName.focus();
   }
+
+  dom.folderIcon.addEventListener('input', () => {
+    dom.folderIconPreview.textContent = dom.folderIcon.value.trim() || '📁';
+  });
 
   dom.formFolder.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -1036,18 +1513,95 @@
     renderBoard();
   });
 
-  /* ---------- 设置 ---------- */
+  /* ====================================================================
+     配色
+     ==================================================================== */
+
+  const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+  const themeModes = ['system', 'light', 'dark'];
+  const themeLabels = { system: '跟随系统', light: '浅色', dark: '深色' };
+  let themeMode = (() => {
+    try {
+      const saved = localStorage.getItem(KEYS.theme);
+      return themeModes.includes(saved) ? saved : 'system';
+    } catch {
+      return 'system';
+    }
+  })();
+
+  function resolvedTheme() {
+    return themeMode === 'system' ? (themeMedia.matches ? 'dark' : 'light') : themeMode;
+  }
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = resolvedTheme();
+    const btn = $('nav-theme');
+    btn.replaceChildren(svg(themeMode === 'system' ? 'monitor' : themeMode === 'dark' ? 'moon' : 'sun', 16));
+    btn.title = `配色：${themeLabels[themeMode]}（点击切换）`;
+    btn.setAttribute('aria-label', `配色：${themeLabels[themeMode]}，点击切换`);
+    const radio = document.querySelector(`input[name="pref-theme"][value="${themeMode}"]`);
+    if (radio) radio.checked = true;
+  }
+
+  function withTransition(fn) {
+    if (typeof document.startViewTransition === 'function' && !reducedMotion()) {
+      document.startViewTransition(fn);
+    } else {
+      fn();
+    }
+  }
+
+  function setThemeMode(mode) {
+    themeMode = mode;
+    try { localStorage.setItem(KEYS.theme, themeMode); } catch { /* 忽略 */ }
+    withTransition(applyTheme);
+  }
+
+  function cycleTheme() {
+    setThemeMode(themeModes[(themeModes.indexOf(themeMode) + 1) % themeModes.length]);
+    showToast(`配色：${themeLabels[themeMode]}`);
+  }
+
+  $('nav-theme').addEventListener('click', cycleTheme);
+  themeMedia.addEventListener('change', () => {
+    if (themeMode === 'system') applyTheme();
+  });
+  document.querySelectorAll('input[name="pref-theme"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) setThemeMode(radio.value);
+    });
+  });
+
+  /* ====================================================================
+     设置
+     ==================================================================== */
+
+  function syncRangeFill(input) {
+    const min = Number(input.min);
+    const max = Number(input.max);
+    const pct = ((Number(input.value) - min) / (max - min)) * 100;
+    input.style.setProperty('--range-p', `${pct}%`);
+  }
 
   function hydrateSettings() {
-    dom.prefCompact.checked = prefs.compact;
+    const setRadio = (name, value) => {
+      const radio = document.querySelector(`input[name="${name}"][value="${value}"]`);
+      if (radio) radio.checked = true;
+    };
+    setRadio('pref-theme', themeMode);
+    setRadio('pref-density', prefs.compact ? 'compact' : 'roomy');
+    setRadio('pref-iconmode', prefs.iconMode);
     dom.prefIcons.checked = prefs.icons;
     dom.prefDesc.checked = prefs.desc;
     dom.prefRule.checked = prefs.rule;
+    dom.prefRecent.checked = prefs.recent;
     dom.prefCol.value = String(prefs.compact ? prefs.colCompact : prefs.colWide);
-    dom.prefColOut.textContent = `${dom.prefCol.value}rem · ${prefs.compact ? '简洁模式' : '详细模式'}`;
+    dom.prefColOut.textContent = `${dom.prefCol.value}rem · ${prefs.compact ? '紧凑' : '详细'}`;
     dom.prefGap.value = String(prefs.gap);
     dom.prefGapOut.textContent = `${prefs.gap.toFixed(2)}rem`;
     dom.prefGroup.value = prefs.groupOrder;
+    syncRangeFill(dom.prefCol);
+    syncRangeFill(dom.prefGap);
   }
 
   function updatePrefs(patch) {
@@ -1059,10 +1613,11 @@
 
   function renderStats() {
     const total = folders.reduce((sum, f) => sum + f.sites.length, 0);
-    const bytes = new Blob([JSON.stringify({ folders, prefs, seed: seedState })]).size;
+    const bytes = new Blob([JSON.stringify({ folders, prefs, seed: seedState, recent })]).size;
     const rows = [
       ['收藏夹', String(folders.length)],
       ['条目', String(total)],
+      ['最近打开', String(recent.length)],
       ['本地占用', `${(bytes / 1024).toFixed(1)} KB`]
     ];
     dom.stats.replaceChildren(...rows.map(([label, value]) => {
@@ -1072,20 +1627,34 @@
     }));
   }
 
-  function openSettings() {
+  function openSettings(tab = 'appearance') {
     hydrateSettings();
     renderStats();
     dom.dataError.hidden = true;
+    const radio = $(`tab-${tab}`);
+    if (radio) radio.checked = true;
     dom.dialogSettings.showModal();
   }
 
-  $('nav-settings').addEventListener('click', openSettings);
+  $('nav-settings').addEventListener('click', () => openSettings('appearance'));
   $('nav-add').addEventListener('click', () => openSiteDialog(null));
+  $('footer-shortcuts').addEventListener('click', () => openSettings('about'));
 
-  dom.prefCompact.addEventListener('change', () => updatePrefs({ compact: dom.prefCompact.checked }));
+  document.querySelectorAll('input[name="pref-density"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) updatePrefs({ compact: radio.value === 'compact' });
+    });
+  });
+  document.querySelectorAll('input[name="pref-iconmode"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked) updatePrefs({ iconMode: radio.value });
+    });
+  });
+
   dom.prefIcons.addEventListener('change', () => updatePrefs({ icons: dom.prefIcons.checked }));
   dom.prefDesc.addEventListener('change', () => updatePrefs({ desc: dom.prefDesc.checked }));
   dom.prefRule.addEventListener('change', () => updatePrefs({ rule: dom.prefRule.checked }));
+  dom.prefRecent.addEventListener('change', () => updatePrefs({ recent: dom.prefRecent.checked }));
   dom.prefCol.addEventListener('input', () => {
     const value = clamp(Number(dom.prefCol.value), 7, 20, 15);
     updatePrefs(prefs.compact ? { colCompact: value } : { colWide: value });
@@ -1101,6 +1670,8 @@
       icons: base.icons,
       desc: base.desc,
       rule: base.rule,
+      recent: base.recent,
+      iconMode: base.iconMode,
       colWide: base.colWide,
       colCompact: base.colCompact,
       gap: base.gap,
@@ -1109,13 +1680,16 @@
     showToast('外观已恢复默认值。');
   });
 
-  $('data-export').addEventListener('click', () => {
+  /* ---------- 导入 / 导出 / 重置 ---------- */
+
+  function exportData() {
     const payload = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       folders,
       prefs,
-      seed: seedState
+      seed: seedState,
+      recent
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const href = URL.createObjectURL(blob);
@@ -1127,8 +1701,9 @@
     link.remove();
     URL.revokeObjectURL(href);
     showToast('已导出备份 JSON。');
-  });
+  }
 
+  $('data-export').addEventListener('click', exportData);
   $('data-import').addEventListener('click', () => dom.dataFile.click());
 
   dom.dataFile.addEventListener('change', async () => {
@@ -1158,6 +1733,7 @@
     folders = nextFolders;
     prefs = readPrefs(parsed?.prefs);
     seedState = readSeed(parsed?.seed) ?? emptySeed();
+    recent = readRecent(parsed?.recent);
     activeId = DEFAULT_FOLDER;
     dom.dataError.hidden = true;
     syncSeed();
@@ -1171,13 +1747,14 @@
   $('data-reset').addEventListener('click', async () => {
     const ok = await confirmDialog(
       '恢复初始数据',
-      `将清空自建收藏夹、增删改与偏好设置，回到初始的 ${SEED.length} 个条目。此操作不可撤销。`,
+      `将清空自建收藏夹、增删改、偏好与最近记录，回到初始的 ${SEED.length} 个条目。此操作不可撤销。`,
       '恢复'
     );
     if (!ok) return;
     folders = initialFolders();
     prefs = defaultPrefs();
     seedState = emptySeed();
+    recent = [];
     activeId = DEFAULT_FOLDER;
     dom.filter.value = '';
     syncSeed();
@@ -1188,62 +1765,309 @@
     showToast('已恢复初始数据。');
   });
 
-  /* ---------- 配色切换 ---------- */
+  /* ====================================================================
+     命令面板
+     ==================================================================== */
 
-  const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
-  const themeModes = ['system', 'light', 'dark'];
-  let themeMode = (() => {
-    try {
-      const saved = localStorage.getItem(KEYS.theme);
-      return themeModes.includes(saved) ? saved : 'system';
-    } catch {
-      return 'system';
-    }
-  })();
+  const palette = { rows: [], active: 0 };
 
-  function applyTheme() {
-    const resolved = themeMode === 'system' ? (themeMedia.matches ? 'dark' : 'light') : themeMode;
-    document.documentElement.dataset.theme = resolved;
-    const labels = { system: '跟随系统', light: '浅色', dark: '深色' };
-    const btn = $('nav-theme');
-    btn.title = `配色：${labels[themeMode]}（点击切换）`;
-    btn.setAttribute('aria-label', `配色：${labels[themeMode]}，点击切换`);
+  function paletteActions() {
+    return [
+      { title: '添加网站', icon: 'plus', kbd: 'N', run: () => openSiteDialog(null) },
+      { title: '新建收藏夹', icon: 'folder', run: () => openFolderDialog(null) },
+      { title: '切换配色', icon: 'sun', kbd: 'T', run: cycleTheme },
+      { title: '打开设置', icon: 'settings', kbd: ',', run: () => openSettings('appearance') },
+      { title: '查看快捷键', icon: 'keyboard', run: () => openSettings('about') },
+      { title: '导出备份 JSON', icon: 'download', run: exportData },
+      { title: '清除最近打开记录', icon: 'clock', run: clearRecent }
+    ];
   }
 
-  $('nav-theme').addEventListener('click', () => {
-    themeMode = themeModes[(themeModes.indexOf(themeMode) + 1) % themeModes.length];
-    try { localStorage.setItem(KEYS.theme, themeMode); } catch { /* 忽略 */ }
-    applyTheme();
+  function buildPaletteGroups(query) {
+    const q = query.trim().toLowerCase();
+    const groups = [];
+
+    const matches = [];
+    for (const folder of folders) {
+      for (const site of folder.sites) {
+        const title = site.title.toLowerCase();
+        const hay = `${title} ${site.description.toLowerCase()} ${site.url.toLowerCase()}`;
+        if (q && !hay.includes(q)) continue;
+        const score = !q ? 0 : title.startsWith(q) ? 0 : title.includes(q) ? 1 : 2;
+        matches.push({ score, site, folder });
+      }
+    }
+    if (q) {
+      matches.sort((a, b) => a.score - b.score || a.site.title.localeCompare(b.site.title, 'zh-Hans-CN'));
+    }
+
+    let list = matches;
+    let groupName = q ? '网站' : '当前收藏夹';
+    if (!q) {
+      const recents = recent.map((id) => siteById(id)).filter(Boolean);
+      if (recents.length) {
+        list = recents.map((site) => ({ site, folder: findSite(site.id).folder, score: 0 }));
+        groupName = '最近打开';
+      } else {
+        list = matches.filter((m) => m.folder.id === activeId);
+      }
+    }
+
+    const limited = list.slice(0, q ? 14 : 8);
+    if (limited.length) {
+      groups.push({
+        name: groupName,
+        items: limited.map(({ site, folder }) => ({
+          title: site.title,
+          sub: site.description || hostOf(site.url),
+          iconEl: () => buildIcon(site),
+          tag: folders.length > 1 && folder.id !== activeId ? folder.name : '',
+          run: () => openSite(site)
+        }))
+      });
+    }
+
+    if (folders.length > 1) {
+      const fs = folders.filter((f) => !q || f.name.toLowerCase().includes(q));
+      if (fs.length) {
+        groups.push({
+          name: '收藏夹',
+          items: fs.map((f) => ({
+            title: `切换到「${f.name}」`,
+            sub: `${f.sites.length} 个条目`,
+            iconEl: () => {
+              const span = el('span', 'icon icon--emoji', f.icon);
+              return span;
+            },
+            run: () => switchFolder(f.id)
+          }))
+        });
+      }
+    }
+
+    const actions = paletteActions().filter((a) => !q || a.title.toLowerCase().includes(q));
+    if (actions.length) {
+      groups.push({
+        name: '命令',
+        items: actions.map((a) => ({
+          title: a.title,
+          sub: '',
+          iconEl: () => {
+            const span = el('span', 'icon');
+            span.append(svg(a.icon, 16));
+            return span;
+          },
+          kbd: a.kbd || '',
+          run: a.run
+        }))
+      });
+    }
+
+    return groups;
+  }
+
+  function renderPalette(query) {
+    const groups = buildPaletteGroups(query);
+    palette.rows = [];
+    dom.paletteList.replaceChildren();
+    for (const group of groups) {
+      dom.paletteList.append(el('li', 'palette-group', group.name));
+      for (const item of group.items) {
+        const li = document.createElement('li');
+        const btn = el('button', 'palette-item');
+        btn.type = 'button';
+        btn.setAttribute('role', 'option');
+        btn.append(item.iconEl());
+        const text = el('span', 'palette-item-text');
+        text.append(el('span', 'palette-item-title', item.title));
+        if (item.sub) text.append(el('span', 'palette-item-sub', item.sub));
+        btn.append(text);
+        if (item.tag) btn.append(el('span', 'palette-item-tag', item.tag));
+        if (item.kbd) btn.append(el('kbd', '', item.kbd));
+        const index = palette.rows.length;
+        palette.rows.push({ btn, item });
+        btn.addEventListener('pointermove', () => setPaletteActive(index, false));
+        btn.addEventListener('click', () => {
+          closePalette();
+          item.run();
+        });
+        li.append(btn);
+        dom.paletteList.append(li);
+      }
+    }
+    dom.paletteEmpty.hidden = palette.rows.length > 0;
+    setPaletteActive(0, false);
+  }
+
+  function setPaletteActive(index, scroll = true) {
+    if (!palette.rows.length) return;
+    const next = (index + palette.rows.length) % palette.rows.length;
+    palette.active = next;
+    palette.rows.forEach((row, i) => {
+      row.btn.classList.toggle('is-active', i === next);
+      row.btn.setAttribute('aria-selected', String(i === next));
+    });
+    if (scroll) palette.rows[next].btn.scrollIntoView({ block: 'nearest' });
+  }
+
+  function openPalette() {
+    if (dom.dialogPalette.open) return;
+    closeMenu(false);
+    dom.paletteInput.value = '';
+    renderPalette('');
+    dom.dialogPalette.showModal();
+    dom.paletteInput.focus();
+  }
+
+  function closePalette() {
+    if (dom.dialogPalette.open) dom.dialogPalette.close();
+  }
+
+  dom.paletteInput.addEventListener('input', () => renderPalette(dom.paletteInput.value));
+  dom.paletteInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setPaletteActive(palette.active + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setPaletteActive(palette.active - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); setPaletteActive(0); }
+    else if (e.key === 'End') { e.preventDefault(); setPaletteActive(palette.rows.length - 1); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const row = palette.rows[palette.active];
+      if (!row) return;
+      closePalette();
+      row.item.run();
+    }
+  });
+  dom.dialogPalette.addEventListener('close', () => {
+    dom.paletteList.replaceChildren();
+    palette.rows = [];
+  });
+  $('nav-palette').addEventListener('click', openPalette);
+
+  /* ====================================================================
+     滚动高亮、吸顶与回到顶部
+     ==================================================================== */
+
+  let scrollTick = 0;
+
+  function setActiveJump(id) {
+    for (const chip of dom.jumps.querySelectorAll('.jump')) {
+      chip.classList.toggle('is-active', Boolean(id) && chip.getAttribute('href') === `#${id}`);
+    }
+  }
+
+  function updateSpy() {
+    const toolbarH = dom.toolbar.offsetHeight || 0;
+    const line = window.scrollY + toolbarH + 140;
+    let current = '';
+    for (const group of dom.board.querySelectorAll('.group')) {
+      if (group.hidden) continue;
+      const top = group.getBoundingClientRect().top + window.scrollY;
+      if (top <= line) current = group.id;
+    }
+    setActiveJump(current);
+  }
+
+  function onScroll() {
+    if (scrollTick) return;
+    scrollTick = window.requestAnimationFrame(() => {
+      scrollTick = 0;
+      updateSpy();
+      const stuck = window.scrollY > dom.toolbar.offsetTop;
+      dom.toolbar.classList.toggle('is-stuck', stuck);
+      dom.toTop.hidden = window.scrollY < 620;
+    });
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  function syncToolbarHeight() {
+    const h = dom.toolbar.hidden ? 0 : dom.toolbar.offsetHeight;
+    document.documentElement.style.setProperty('--toolbar-h', `${h}px`);
+  }
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(syncToolbarHeight).observe(dom.toolbar);
+  }
+  window.addEventListener('resize', () => {
+    syncToolbarHeight();
+    updateSpy();
   });
 
-  themeMedia.addEventListener('change', () => {
-    if (themeMode === 'system') applyTheme();
+  dom.toTop.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
 
-  /* ---------- 全局键盘 ---------- */
+  /* ====================================================================
+     时间与问候
+     ==================================================================== */
+
+  function tickClock() {
+    const now = new Date();
+    const h = now.getHours();
+    dom.greeting.textContent = h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+    dom.clock.textContent = now.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    dom.date.textContent = now.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' });
+  }
+
+  /* ====================================================================
+     全局键盘
+     ==================================================================== */
+
+  function dialogOpen() {
+    return allDialogs.some((d) => d.open);
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeMenu();
       return;
     }
-    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (dom.dialogPalette.open) closePalette();
+      else openPalette();
+      return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (dialogOpen()) return;
     if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
-    if (dom.dialogSite.open || dom.dialogFolder.open || dom.dialogSettings.open || dom.dialogConfirm.open) return;
-    e.preventDefault();
-    dom.filter.focus();
+
+    if (e.key === '/') {
+      e.preventDefault();
+      dom.filter.focus();
+      dom.filter.select();
+    } else if (e.key === 'n' || e.key === 'N') {
+      e.preventDefault();
+      openSiteDialog(null);
+    } else if (e.key === ',') {
+      e.preventDefault();
+      openSettings('appearance');
+    } else if (e.key === 't' || e.key === 'T') {
+      e.preventDefault();
+      cycleTheme();
+    } else if (e.key === '?') {
+      e.preventDefault();
+      openSettings('about');
+    }
   });
 
   window.addEventListener('blur', () => closeMenu(false));
   window.addEventListener('resize', () => closeMenu(false));
 
-  /* ---------- 启动 ---------- */
+  /* ====================================================================
+     启动
+     ==================================================================== */
 
   applyTheme();
+  tickClock();
+  window.setInterval(tickClock, 30000);
+
   const added = syncSeed();
   save();
   dom.toolbar.hidden = false;
   renderFolders();
   renderBoard();
+  syncToolbarHeight();
+  onScroll();
   if (added > 0) showToast(`已同步站点新增的 ${added} 个条目。`);
 })();
