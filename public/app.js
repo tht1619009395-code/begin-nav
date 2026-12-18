@@ -809,6 +809,7 @@
     const folder = activeFolder();
     const from = folder.sites.findIndex((s) => s.id === id);
     if (from === -1) return;
+    if (cell && cell.dataset.id === id) return;
     const [site] = folder.sites.splice(from, 1);
 
     const groupCat = group.dataset.category;
