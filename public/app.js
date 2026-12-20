@@ -66,8 +66,12 @@
   }
 
   function loadState() {
+    const seedVer = Number(window.BEGIN_SEED_VERSION || 2);
     const seedCats = Array.isArray(window.BEGIN_CATEGORIES) ? window.BEGIN_CATEGORIES : [];
     const seedSites = Array.isArray(window.BEGIN_SEED) ? window.BEGIN_SEED : [];
+    const defaultFavs = Array.isArray(window.BEGIN_DEFAULT_FAVORITES)
+      ? window.BEGIN_DEFAULT_FAVORITES
+      : ['1sys', 'canvas', 'batchtj', 'chatgpt', 'deepseek', 'github', 'bilibili'];
 
     // Prefs
     const savedPrefs = safeJsonParse(localStorage.getItem(STORAGE_PREFS), null);
@@ -87,19 +91,39 @@
     // Data
     const saved = safeJsonParse(localStorage.getItem(STORAGE_DATA), null);
     if (saved && Array.isArray(saved.sites)) {
-      state.categories = Array.isArray(saved.categories) && saved.categories.length > 0
-        ? saved.categories
-        : seedCats.filter((c) => c.id !== 'favorites').map((c) => ({ ...c, builtIn: true }));
-      state.sites = saved.sites;
-      state.favorites = Array.isArray(saved.favorites) ? saved.favorites : [];
-      state.removedSeeds = Array.isArray(saved.removedSeeds) ? saved.removedSeeds : [];
+      const builtInCats = seedCats.filter((c) => c.id !== 'favorites').map((c) => ({ ...c, builtIn: true }));
+      const customCats = (Array.isArray(saved.categories) ? saved.categories : []).filter((c) => !c.builtIn);
 
-      // Merge any newly added seed sites that user didn't explicitly delete
-      const existingIds = new Set(state.sites.map((s) => s.id));
-      const removedSet = new Set(state.removedSeeds);
-      for (const s of seedSites) {
-        if (!existingIds.has(s.id) && !removedSet.has(s.id)) {
-          state.sites.push({ ...s });
+      if ((saved.seedVersion || 0) < seedVer) {
+        // 升级到新版精选默认列表，同时保留用户自建的网站与自建分类
+        const customSites = saved.sites.filter((s) => String(s.id || '').startsWith('u_'));
+        const validCatIds = new Set([...builtInCats, ...customCats].map((c) => c.id));
+        const migratedCustom = customSites.map((s) => ({
+          ...s,
+          category: validCatIds.has(s.category) ? s.category : 'tools'
+        }));
+        state.categories = [...builtInCats, ...customCats];
+        state.sites = [...migratedCustom, ...seedSites.map((s) => ({ ...s }))];
+        const newSiteIds = new Set(state.sites.map((s) => s.id));
+        const keptFavs = (Array.isArray(saved.favorites) ? saved.favorites : []).filter((id) => newSiteIds.has(id));
+        state.favorites = keptFavs.length > 0 ? Array.from(new Set([...keptFavs, ...defaultFavs.filter((id) => newSiteIds.has(id))])).slice(0, 10) : [...defaultFavs];
+        state.removedSeeds = [];
+        saveData();
+      } else {
+        state.categories = Array.isArray(saved.categories) && saved.categories.length > 0
+          ? saved.categories
+          : builtInCats;
+        state.sites = saved.sites;
+        state.favorites = Array.isArray(saved.favorites) ? saved.favorites : [];
+        state.removedSeeds = Array.isArray(saved.removedSeeds) ? saved.removedSeeds : [];
+
+        // Merge any newly added seed sites that user didn't explicitly delete
+        const existingIds = new Set(state.sites.map((s) => s.id));
+        const removedSet = new Set(state.removedSeeds);
+        for (const s of seedSites) {
+          if (!existingIds.has(s.id) && !removedSet.has(s.id)) {
+            state.sites.push({ ...s });
+          }
         }
       }
     } else {
@@ -107,7 +131,7 @@
         .filter((c) => c.id !== 'favorites')
         .map((c) => ({ ...c, builtIn: true }));
       state.sites = seedSites.map((s) => ({ ...s }));
-      state.favorites = ['1sys', 'canvas', 'portal', 'mail', 'library', 'chatgpt'];
+      state.favorites = [...defaultFavs];
       state.removedSeeds = [];
       saveData();
     }
@@ -116,6 +140,7 @@
   function saveData() {
     localStorage.setItem(STORAGE_DATA, JSON.stringify({
       version: 2,
+      seedVersion: Number(window.BEGIN_SEED_VERSION || 3),
       categories: state.categories,
       sites: state.sites,
       favorites: state.favorites,
