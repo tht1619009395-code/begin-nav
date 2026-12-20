@@ -1,4 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#b23a26"/>
-  <text x="32" y="46" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-weight="700" font-size="42" fill="#fff">b</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B4EA2"/>
+      <stop offset="52%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#06B6D4"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="32" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="star" x1="18" y1="16" x2="46" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <!-- Squircle Base -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <!-- Top Liquid Glass Gloss -->
+  <rect x="3" y="3" width="58" height="30" rx="15" fill="url(#gloss)"/>
+  <!-- Crisp Specular Rim -->
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1.5"/>
+  <!-- Outer Compass Orbit Ring -->
+  <circle cx="32" cy="32" r="19" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1.6"/>
+  <!-- Diagonal Compass Ticks -->
+  <path d="M18.6 18.6L21.4 21.4M45.4 18.6L42.6 21.4M18.6 45.4L21.4 42.6M45.4 45.4L42.6 42.6" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Four-Point Polaris Navigation Star -->
+  <path d="M32 10.5L36.8 27.2L53.5 32L36.8 36.8L32 53.5L27.2 36.8L10.5 32L27.2 27.2L32 10.5Z" fill="url(#star)"/>
+  <!-- Center Jewel Core -->
+  <circle cx="32" cy="32" r="3.4" fill="#1D4ED8"/>
 </svg>

@@ -1,384 +1,328 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-accent="blue">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>begin · 导航</title>
-  <meta name="description" content="常用网站入口导航：学校官网、课程平台、实用工具与正版软件申请，支持自建收藏夹、拖动排序、命令面板与本地导入导出。">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8fa">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c0e">
+  <title>begin · 同济与个人常用导航</title>
+  <meta name="description" content="begin.muririn.cn — 简洁高效的新标签页与同济校园常用网址导航，支持多引擎聚合搜索、自定义收藏、拖拽排序、深浅主题与本地 JSON 备份。">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f7fc">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090d16">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
   <script>
     (() => {
       try {
         const root = document.documentElement;
-        const saved = localStorage.getItem('beginNav.theme');
-        const mode = saved === 'light' || saved === 'dark' ? saved
+        const raw = JSON.parse(localStorage.getItem('beginNav.v2.prefs') || 'null');
+        const legacyTheme = localStorage.getItem('beginNav.theme');
+        const themePref = (raw && raw.theme) || legacyTheme || 'system';
+        const resolved = themePref === 'light' || themePref === 'dark'
+          ? themePref
           : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-        root.dataset.theme = mode;
-        // 强调色在首帧前写入，避免闪烁
-        const prefs = JSON.parse(localStorage.getItem('beginNav.prefs') || '{}');
-        const a = prefs && typeof prefs.accent === 'object' && prefs.accent ? prefs.accent : null;
-        const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
-        const h = Math.min(360, Math.max(0, num(a && a.h, 275)));
-        const c = Math.min(0.26, Math.max(0, num(a && a.c, 0.17)));
-        const l = Math.min(0.72, Math.max(0.42, num(a && a.l, 0.55)));
-        root.style.setProperty('--accent-h', String(h));
-        root.style.setProperty('--accent-c', String(c));
-        root.style.setProperty('--accent-l', String(l));
-        root.style.setProperty('--accent-fg', l > 0.6 ? '#0b0c0e' : '#ffffff');
-      } catch { /* 保持默认 */ }
+        root.dataset.theme = resolved;
+        root.dataset.accent = (raw && raw.accent) || 'blue';
+        if (raw && raw.compact) root.classList.add('is-compact');
+      } catch { /* fallback to defaults */ }
     })();
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#main">跳到主要内容</a>
+  <div class="aurora-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
 
-  <div class="page">
-    <header class="site-header">
-      <a class="wordmark" href="/" aria-label="begin 导航 首页">
-        <span class="mark" aria-hidden="true">b</span>
-        <span class="wordmark-text">begin<span class="accent">.</span></span>
-      </a>
-      <nav class="site-nav" aria-label="主导航">
-        <ul>
-          <li><a href="/" aria-current="page"><i class="ico" data-icon="compass"></i><span>导航</span></a></li>
-          <li><a href="https://sign.muririn.cn/" target="_blank" rel="noopener noreferrer"><i class="ico" data-icon="checkSquare"></i><span>批量签到</span></a></li>
-          <li><a href="https://github.com/tht1619009395-code" target="_blank" rel="noopener noreferrer"><i class="ico" data-icon="code"></i><span>GitHub</span></a></li>
-        </ul>
-      </nav>
-      <div class="header-tools">
-        <button class="icon-btn" type="button" id="nav-palette" aria-label="打开命令面板" title="命令面板（Ctrl / ⌘ + K）">
-          <i class="ico" data-icon="search"></i>
-        </button>
+  <div class="app-shell">
+    <!-- 顶部极简导航栏 -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="begin 导航首页">
+          <img class="brand-logo" src="/favicon.svg" alt="" width="34" height="34">
+          <div class="brand-meta">
+            <span class="brand-title">begin<span class="brand-dot">.</span></span>
+            <span class="brand-sub" id="clock-label">muririn.cn</span>
+          </div>
+        </a>
+
+        <nav class="top-links" aria-label="生态直达">
+          <a class="top-link is-active" href="/">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.2 7.8 14.1 14.1 7.8 16.2 9.9 9.9"/></svg>
+            <span>导航</span>
+          </a>
+          <a class="top-link" href="https://sign.muririn.cn/" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Canvas 签到</span>
+          </a>
+          <a class="top-link" href="https://github.com/tht1619009395-code/TongJiDaily" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span>同济绳网 App</span>
+          </a>
+        </nav>
+
+        <div class="top-actions">
+          <button class="icon-btn" id="btn-palette" type="button" title="命令面板 (Ctrl+K)" aria-label="打开命令面板">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-edit-mode" type="button" title="整理与拖拽模式" aria-label="整理与拖拽模式" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-theme" type="button" title="切换深浅主题" aria-label="切换深浅主题">
+            <svg id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-settings" type="button" title="外观与数据备份" aria-label="打开设置">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z"/></svg>
+          </button>
+          <button class="primary-btn" id="btn-add-site" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>添加网站</span>
+          </button>
+        </div>
       </div>
     </header>
 
-    <main id="main">
-      <header class="hero">
-        <p class="kicker">
-          <span id="hero-greeting">你好</span>
-          <span class="kicker-dot" aria-hidden="true">·</span>
-          <span id="hero-clock">--:--</span>
-          <span class="kicker-dot" aria-hidden="true">·</span>
-          <span id="hero-date">加载中</span>
-        </p>
-        <h1 class="hero-title">导航</h1>
-        <p class="hero-lede">常用网站按分类排好，点卡片即在新标签页打开。改动只保存在这台设备的浏览器里。</p>
-        <details class="intro">
-          <summary><i class="ico" data-icon="book"></i>使用说明</summary>
-          <p class="lede">可以新建收藏夹、添加和编辑条目；按住卡片拖动即可排序，拖到别的分类或收藏夹标签上就能换位置。按 <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 打开命令面板，直接搜索网站或执行命令。所有数据都在本机 localStorage，不上传任何服务器。</p>
-        </details>
-        <nav class="jumps" id="nav-jumps" aria-label="分类直达"></nav>
-      </header>
+    <!-- 主内容区 -->
+    <main class="main" id="main">
+      <!-- Hero 问候与全能聚合搜索 -->
+      <section class="hero" aria-label="快捷搜索">
+        <div class="hero-head">
+          <h1 class="hero-greeting" id="hero-greeting">你好，欢迎来到 begin</h1>
+          <p class="hero-subtitle" id="hero-date">快速直达同济校园服务、常用学习平台与高效工具</p>
+        </div>
 
-      <div class="toolbar" id="nav-toolbar" hidden>
-        <div class="folders" id="nav-folders" role="group" aria-label="收藏夹"></div>
-        <div class="tools">
-          <label class="search" for="nav-filter">
-            <i class="ico search-icon" data-icon="search"></i>
-            <input class="filter" id="nav-filter" type="search" placeholder="筛选站内条目…" autocomplete="off" spellcheck="false" aria-label="筛选站内条目">
-            <kbd class="search-kbd" id="nav-filter-kbd" aria-hidden="true">/</kbd>
-            <button class="search-clear" type="button" id="nav-filter-clear" aria-label="清空筛选" hidden>
-              <i class="ico" data-icon="x"></i>
+        <form class="omni-search" id="search-form" role="search">
+          <div class="engine-bar" id="engine-bar" role="tablist" aria-label="搜索模式"></div>
+          <div class="search-box">
+            <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            <input
+              id="search-input"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="输入关键词实时筛选本站，或按 Enter 联网搜索…"
+              aria-label="搜索网站或联网搜索"
+            >
+            <button class="search-clear" id="search-clear" type="button" hidden aria-label="清空搜索">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
-          </label>
-          <button class="btn btn--solid" type="button" id="nav-add">
-            <i class="ico" data-icon="plus"></i>
-            <span>添加网站</span>
-          </button>
-          <button class="btn" type="button" id="nav-settings">
-            <i class="ico" data-icon="settings"></i>
-            <span>设置</span>
-          </button>
-          <button class="btn btn--icon" type="button" id="nav-theme" aria-label="切换配色" title="切换配色">
-            <i class="ico" data-icon="sun"></i>
-          </button>
-        </div>
-      </div>
-
-      <section class="group group--recent" id="recent-group" aria-labelledby="recent-title" hidden>
-        <div class="group-head">
-          <h2 class="group-title" id="recent-title">
-            <i class="ico" data-icon="clock"></i>
-            <span class="group-name">最近打开</span>
-            <span class="count" id="recent-count">0</span>
-          </h2>
-          <button class="link-btn" type="button" id="recent-clear">清除记录</button>
-        </div>
-        <ul class="grid grid--recent" id="recent-grid"></ul>
+            <kbd class="search-kbd" id="search-kbd">/</kbd>
+            <button class="search-submit" id="search-submit" type="submit">前往</button>
+          </div>
+        </form>
       </section>
 
-      <div class="board" id="nav-board" aria-live="polite"></div>
-      <p class="empty" id="nav-empty" hidden></p>
+      <!-- 最近访问速达条 -->
+      <section class="recent-bar" id="recent-section" hidden aria-label="最近访问">
+        <div class="recent-head">
+          <span class="recent-label">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            最近访问
+          </span>
+          <button class="text-btn" id="btn-clear-recent" type="button">清空记录</button>
+        </div>
+        <div class="recent-chips" id="recent-list"></div>
+      </section>
+
+      <!-- 分类切换胶囊条 -->
+      <section class="cat-strip-wrap" aria-label="分类导航">
+        <div class="cat-strip" id="category-tabs" role="tablist"></div>
+        <button class="cat-add-btn" id="btn-add-cat" type="button" title="新建自定义分类">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>分类</span>
+        </button>
+      </section>
+
+      <!-- 编辑模式提示条 -->
+      <div class="edit-banner" id="edit-banner" hidden>
+        <div class="edit-banner-text">
+          <strong>整理模式已开启</strong>：拖动卡片可调整顺序，点星标置顶收藏，点铅笔编辑或删除。
+        </div>
+        <button class="pill-btn" id="btn-exit-edit" type="button">完成整理</button>
+      </div>
+
+      <!-- 导航卡片分组容器 -->
+      <div class="groups-container" id="groups-container" aria-live="polite"></div>
     </main>
 
-    <footer class="site-footer">
-      <p class="meta">© 2026 begin.muririn.cn · 木林森</p>
-      <ul class="meta footer-links">
-        <li><i class="ico" data-icon="shield"></i>数据仅存本机浏览器</li>
-        <li><button class="link-btn" type="button" id="footer-shortcuts"><i class="ico" data-icon="keyboard"></i>快捷键</button></li>
-        <li><a href="#main"><i class="ico" data-icon="up"></i>回到顶部</a></li>
-      </ul>
+    <footer class="footer">
+      <div class="footer-inner">
+        <span><strong>begin.muririn.cn</strong> · 纯静态本地存储，零追踪</span>
+        <span class="footer-hints">
+          快捷键 <kbd>/</kbd> 搜索 · <kbd>Ctrl+K</kbd> 命令面板 · <kbd>Tab</kbd> 切搜索引擎
+        </span>
+      </div>
     </footer>
   </div>
 
-  <button class="to-top" type="button" id="nav-top" aria-label="回到顶部" hidden>
-    <i class="ico" data-icon="up"></i>
-  </button>
-
-  <!-- 添加 / 编辑网站 -->
-  <dialog class="dialog" id="dialog-site" aria-labelledby="dialog-site-title">
-    <form method="dialog" id="form-site" novalidate>
-      <div class="dialog-head">
-        <h2 id="dialog-site-title"><i class="ico" data-icon="plus"></i>添加网站</h2>
-        <button class="btn btn--quiet" type="button" data-close aria-label="关闭">
-          <i class="ico" data-icon="x"></i>
+  <!-- 添加 / 编辑网站弹窗 -->
+  <dialog class="modal" id="dialog-site">
+    <form class="modal-card" id="form-site" method="dialog">
+      <div class="modal-head">
+        <h2 id="dialog-site-title">添加网站</h2>
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="field">
-        <label for="site-title"><i class="ico" data-icon="type"></i>标题</label>
-        <input id="site-title" name="title" type="text" required maxlength="60" autocomplete="off" placeholder="例如：Canvas">
-      </div>
-      <div class="field">
-        <label for="site-url"><i class="ico" data-icon="globe"></i>网址</label>
-        <div class="field-row">
-          <input id="site-url" name="url" type="text" required inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com">
-          <button class="btn" type="button" id="site-autofill"><i class="ico" data-icon="sparkle"></i>自动填写</button>
+      <div class="modal-body">
+        <input type="hidden" id="site-id">
+        <label class="field">
+          <span>网址 URL <em>*</em></span>
+          <div class="input-row">
+            <input id="site-url" type="url" required placeholder="https://example.com">
+            <button class="ghost-btn" id="btn-auto-title" type="button">自动填名</button>
+          </div>
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>网站名称 <em>*</em></span>
+            <input id="site-title" type="text" required maxlength="60" placeholder="如 同济 1 系统">
+          </label>
+          <label class="field">
+            <span>图标 Emoji</span>
+            <input id="site-icon" type="text" maxlength="8" placeholder="🌐">
+          </label>
         </div>
-        <p class="hint">只接受 http / https 网址。自动填写会从域名推断标题，不联网。</p>
-      </div>
-      <div class="field">
-        <label for="site-desc"><i class="ico" data-icon="text"></i>描述</label>
-        <input id="site-desc" name="description" type="text" maxlength="60" autocomplete="off" placeholder="一句话说明（可留空，留空则显示域名）">
-      </div>
-      <div class="field">
-        <label for="site-icon"><i class="ico" data-icon="image"></i>图标</label>
-        <div class="field-row">
-          <input id="site-icon" name="icon" type="text" maxlength="120" autocomplete="off" placeholder="🤖 或 /icons/name.png">
-          <span class="icon icon--preview" id="site-icon-preview" aria-hidden="true"></span>
-        </div>
-        <p class="hint">可填一个 emoji，或本站 <code>/icons/</code> 下的图片路径；留空则按「设置 → 图标样式」自动生成。</p>
-      </div>
-      <div class="field-row field-row--split">
-        <div class="field">
-          <label for="site-folder"><i class="ico" data-icon="folder"></i>收藏夹</label>
-          <select id="site-folder" name="folder"></select>
-        </div>
-        <div class="field" id="site-category-field">
-          <label for="site-category"><i class="ico" data-icon="layers"></i>分类</label>
-          <select id="site-category" name="category"></select>
+        <label class="field">
+          <span>简短描述</span>
+          <input id="site-desc" type="text" maxlength="60" placeholder="一句话说明用途（选填）">
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>所属分类</span>
+            <select id="site-category"></select>
+          </label>
+          <label class="field field-check">
+            <span>同时加入「我的收藏」</span>
+            <input id="site-fav" type="checkbox">
+          </label>
         </div>
       </div>
-      <p class="error" id="site-error" role="alert" hidden></p>
-      <div class="dialog-actions">
-        <button class="btn" type="button" data-close><i class="ico" data-icon="x"></i>取消</button>
-        <button class="btn btn--solid" type="submit"><i class="ico" data-icon="check"></i>保存</button>
+      <div class="modal-foot">
+        <button class="danger-btn" id="btn-delete-site" type="button" hidden>删除此网站</button>
+        <div class="modal-foot-right">
+          <button class="ghost-btn" type="button" data-close-dialog>取消</button>
+          <button class="primary-btn" type="submit">保存</button>
+        </div>
       </div>
     </form>
   </dialog>
 
-  <!-- 新建 / 修改收藏夹 -->
-  <dialog class="dialog dialog--narrow" id="dialog-folder" aria-labelledby="dialog-folder-title">
-    <form method="dialog" id="form-folder" novalidate>
-      <div class="dialog-head">
-        <h2 id="dialog-folder-title"><i class="ico" data-icon="folder"></i>新建收藏夹</h2>
-        <button class="btn btn--quiet" type="button" data-close aria-label="关闭">
-          <i class="ico" data-icon="x"></i>
+  <!-- 新建 / 管理分类弹窗 -->
+  <dialog class="modal" id="dialog-category">
+    <form class="modal-card" id="form-category" method="dialog">
+      <div class="modal-head">
+        <h2>新建自定义分类</h2>
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="field">
-        <label for="folder-name"><i class="ico" data-icon="type"></i>名称</label>
-        <input id="folder-name" name="name" type="text" required maxlength="20" autocomplete="off" placeholder="例如：期末周">
+      <div class="modal-body">
+        <label class="field">
+          <span>分类名称 <em>*</em></span>
+          <input id="cat-name" type="text" required maxlength="24" placeholder="如 开发文档、AI 常用、摸鱼影音">
+        </label>
+        <div class="cat-manage-list" id="cat-manage-list"></div>
       </div>
-      <div class="field">
-        <label for="folder-icon"><i class="ico" data-icon="smile"></i>图标</label>
-        <div class="field-row">
-          <input id="folder-icon" name="icon" type="text" maxlength="4" autocomplete="off" placeholder="📁">
-          <span class="icon icon--preview" id="folder-icon-preview" aria-hidden="true">📁</span>
+      <div class="modal-foot">
+        <div class="modal-foot-right">
+          <button class="ghost-btn" type="button" data-close-dialog>关闭</button>
+          <button class="primary-btn" type="submit">添加分类</button>
         </div>
-        <p class="hint">填一个 emoji，留空默认 📁。</p>
-      </div>
-      <p class="error" id="folder-error" role="alert" hidden></p>
-      <div class="dialog-actions">
-        <button class="btn" type="button" data-close><i class="ico" data-icon="x"></i>取消</button>
-        <button class="btn btn--solid" type="submit"><i class="ico" data-icon="check"></i>保存</button>
       </div>
     </form>
   </dialog>
 
-  <!-- 确认 -->
-  <dialog class="dialog dialog--narrow" id="dialog-confirm" aria-labelledby="confirm-title">
-    <form method="dialog">
-      <h2 id="confirm-title"><i class="ico" data-icon="info"></i>确认</h2>
-      <p class="confirm-body" id="confirm-body"></p>
-      <div class="dialog-actions">
-        <button class="btn" type="submit" value="cancel"><i class="ico" data-icon="x"></i>取消</button>
-        <button class="btn btn--danger" type="submit" value="ok" id="confirm-ok"><i class="ico" data-icon="check"></i>确定</button>
+  <!-- 外观与数据备份弹窗 -->
+  <dialog class="modal" id="dialog-settings">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>偏好设置与数据备份</h2>
+        <button class="modal-close" type="button" data-close-dialog aria-label="关闭">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-    </form>
-  </dialog>
-
-  <!-- 命令面板 -->
-  <dialog class="palette" id="dialog-palette" aria-label="命令面板">
-    <div class="palette-box">
-      <div class="palette-head">
-        <i class="ico palette-icon" data-icon="search"></i>
-        <input class="palette-input" id="palette-input" type="text" placeholder="搜索网站，或输入命令…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list">
-        <kbd class="palette-esc">Esc</kbd>
-      </div>
-      <div class="palette-body">
-        <ul class="palette-list" id="palette-list" role="listbox" aria-label="结果"></ul>
-        <p class="palette-empty" id="palette-empty" hidden>没有匹配的结果。</p>
-      </div>
-      <div class="palette-foot">
-        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
-        <span><kbd>↵</kbd> 打开</span>
-        <span><kbd>Esc</kbd> 关闭</span>
-      </div>
-    </div>
-  </dialog>
-
-  <!-- 设置 -->
-  <dialog class="dialog dialog--wide" id="dialog-settings" aria-labelledby="dialog-settings-title">
-    <div class="dialog-head">
-      <h2 id="dialog-settings-title"><i class="ico" data-icon="settings"></i>设置</h2>
-      <button class="btn btn--quiet" type="button" data-close aria-label="关闭设置">
-        <i class="ico" data-icon="x"></i>
-      </button>
-    </div>
-    <div class="settings">
-      <input class="tab" type="radio" name="stab" id="tab-appearance" checked>
-      <input class="tab" type="radio" name="stab" id="tab-data">
-      <input class="tab" type="radio" name="stab" id="tab-about">
-      <div class="tab-row" role="tablist">
-        <label for="tab-appearance"><i class="ico" data-icon="palette"></i>外观</label>
-        <label for="tab-data"><i class="ico" data-icon="database"></i>数据</label>
-        <label for="tab-about"><i class="ico" data-icon="info"></i>关于</label>
-      </div>
-
-      <div class="panel" id="panel-appearance">
-        <div class="setting">
-          <div class="setting-label">
-            <span class="setting-name"><i class="ico" data-icon="contrast"></i>明暗模式</span>
-            <span class="setting-desc">跟随系统，或固定为浅色 / 深色</span>
-          </div>
-          <div class="seg" role="radiogroup" aria-label="明暗模式">
-            <label class="seg-item"><input type="radio" name="pref-theme" value="system" id="theme-system"><span><i class="ico" data-icon="monitor"></i>跟随系统</span></label>
-            <label class="seg-item"><input type="radio" name="pref-theme" value="light" id="theme-light"><span><i class="ico" data-icon="sun"></i>浅色</span></label>
-            <label class="seg-item"><input type="radio" name="pref-theme" value="dark" id="theme-dark"><span><i class="ico" data-icon="moon"></i>深色</span></label>
+      <div class="modal-body settings-body">
+        <div class="setting-block">
+          <span class="setting-title">外观模式</span>
+          <div class="seg-group" id="seg-theme">
+            <button type="button" data-val="light">浅色</button>
+            <button type="button" data-val="dark">深色</button>
+            <button type="button" data-val="system">跟随系统</button>
           </div>
         </div>
 
-        <div class="setting setting--stack">
-          <div class="setting-label">
-            <span class="setting-name"><i class="ico" data-icon="droplet"></i>主题色</span>
-            <span class="setting-desc">界面只用这一个颜色做强调，其余全部由它派生；也可以拖滑块自定义色相，或随机生成一套</span>
-          </div>
-          <div class="swatches" id="accent-swatches" role="group" aria-label="主题色预设"></div>
-          <div class="hue-row">
-            <input type="range" class="hue" id="accent-hue" min="0" max="360" step="1" aria-label="自定义色相">
-            <output id="accent-hue-out" for="accent-hue"></output>
-            <button class="btn" type="button" id="accent-random"><i class="ico" data-icon="dice"></i>随机</button>
-          </div>
-        </div>
-
-        <div class="setting">
-          <div class="setting-label">
-            <span class="setting-name"><i class="ico" data-icon="layout"></i>卡片密度</span>
-            <span class="setting-desc">紧凑模式只留图标与标题，一屏放更多</span>
-          </div>
-          <div class="seg" role="radiogroup" aria-label="卡片密度">
-            <label class="seg-item"><input type="radio" name="pref-density" value="roomy" id="density-roomy"><span><i class="ico" data-icon="layout"></i>详细</span></label>
-            <label class="seg-item"><input type="radio" name="pref-density" value="compact" id="density-compact"><span><i class="ico" data-icon="grid"></i>紧凑</span></label>
+        <div class="setting-block">
+          <span class="setting-title">主题强调色</span>
+          <div class="swatch-row" id="accent-swatches">
+            <button type="button" class="swatch" data-accent="blue" style="--sw:#2563eb" title="同济蓝"></button>
+            <button type="button" class="swatch" data-accent="cyan" style="--sw:#0891b2" title="晴空青"></button>
+            <button type="button" class="swatch" data-accent="violet" style="--sw:#7c3aed" title="极光紫"></button>
+            <button type="button" class="swatch" data-accent="emerald" style="--sw:#059669" title="翠竹绿"></button>
+            <button type="button" class="swatch" data-accent="amber" style="--sw:#d97706" title="暖阳橙"></button>
+            <button type="button" class="swatch" data-accent="rose" style="--sw:#e11d48" title="绯樱红"></button>
           </div>
         </div>
 
-        <div class="setting">
-          <div class="setting-label">
-            <span class="setting-name"><i class="ico" data-icon="layers"></i>图标样式</span>
-            <span class="setting-desc">字母徽标完全离线；网站图标会向目标站点请求 favicon</span>
-          </div>
-          <div class="seg" role="radiogroup" aria-label="图标样式">
-            <label class="seg-item"><input type="radio" name="pref-iconmode" value="mono" id="iconmode-mono"><span><i class="ico" data-icon="type"></i>字母徽标</span></label>
-            <label class="seg-item"><input type="radio" name="pref-iconmode" value="emoji" id="iconmode-emoji"><span><i class="ico" data-icon="smile"></i>Emoji</span></label>
-            <label class="seg-item"><input type="radio" name="pref-iconmode" value="favicon" id="iconmode-favicon"><span><i class="ico" data-icon="globe"></i>网站图标</span></label>
+        <div class="setting-block">
+          <span class="setting-title">网站图标风格</span>
+          <div class="seg-group" id="seg-icon-mode">
+            <button type="button" data-val="smart">智能图标</button>
+            <button type="button" data-val="emoji">Emoji</button>
+            <button type="button" data-val="mono">字母徽标</button>
           </div>
         </div>
 
-        <div class="setting setting--checks">
-          <label class="check"><input type="checkbox" id="pref-icons"><i class="ico" data-icon="image"></i>显示图标</label>
-          <label class="check"><input type="checkbox" id="pref-desc"><i class="ico" data-icon="text"></i>显示描述文字</label>
-          <label class="check"><input type="checkbox" id="pref-rule"><i class="ico" data-icon="border"></i>显示卡片描边</label>
-          <label class="check"><input type="checkbox" id="pref-recent"><i class="ico" data-icon="clock"></i>显示「最近打开」</label>
+        <div class="setting-toggles">
+          <label class="toggle-row">
+            <span>紧凑卡片密度</span>
+            <input type="checkbox" id="opt-compact">
+          </label>
+          <label class="toggle-row">
+            <span>新标签页打开链接</span>
+            <input type="checkbox" id="opt-newtab">
+          </label>
+          <label class="toggle-row">
+            <span>显示「最近访问」速达条</span>
+            <input type="checkbox" id="opt-recent">
+          </label>
         </div>
 
-        <div class="range-field">
-          <label for="pref-col"><span><i class="ico" data-icon="width"></i>卡片宽度</span><output id="pref-col-out"></output></label>
-          <input type="range" id="pref-col" min="7" max="20" step="0.5">
+        <div class="setting-block">
+          <span class="setting-title">本地数据备份与恢复（JSON）</span>
+          <div class="backup-actions">
+            <button class="ghost-btn" id="btn-export" type="button">导出备份</button>
+            <button class="ghost-btn" id="btn-import" type="button">导入备份</button>
+            <button class="danger-btn" id="btn-reset" type="button">恢复默认</button>
+          </div>
+          <input type="file" id="file-import" accept="application/json,.json" hidden>
         </div>
-        <div class="range-field">
-          <label for="pref-gap"><span><i class="ico" data-icon="spacing"></i>卡片间距</span><output id="pref-gap-out"></output></label>
-          <input type="range" id="pref-gap" min="0" max="1.5" step="0.05">
-        </div>
-        <div class="field">
-          <label for="pref-group"><i class="ico" data-icon="sort"></i>分类排序</label>
-          <select id="pref-group">
-            <option value="default">初始顺序</option>
-            <option value="count">按条目数量</option>
-            <option value="name">按名称</option>
-          </select>
-        </div>
-        <div class="dialog-actions">
-          <button class="btn" type="button" id="pref-reset"><i class="ico" data-icon="reset"></i>恢复外观默认值</button>
-        </div>
-      </div>
-
-      <div class="panel" id="panel-data">
-        <p class="hint">默认收藏夹里的初始条目每次打开都会与站点同步：站点新增的会自动补进来，自己改过或删掉的保留你的版本；自建收藏夹完全不动。</p>
-        <p class="hint">收藏夹、条目、偏好与最近记录都存在本机浏览器的 localStorage 里（键名前缀 <code>beginNav.</code>）。换设备或清理浏览数据前，先导出备份。</p>
-        <dl class="stats" id="nav-stats"></dl>
-        <div class="dialog-actions dialog-actions--wrap">
-          <button class="btn" type="button" id="data-export"><i class="ico" data-icon="download"></i>导出 JSON</button>
-          <button class="btn" type="button" id="data-import"><i class="ico" data-icon="upload"></i>导入 JSON</button>
-          <button class="btn btn--danger" type="button" id="data-reset"><i class="ico" data-icon="reset"></i>恢复初始数据</button>
-        </div>
-        <input type="file" id="data-file" accept="application/json,.json" class="visually-hidden">
-        <p class="error" id="data-error" role="alert" hidden></p>
-      </div>
-
-      <div class="panel about" id="panel-about">
-        <p>一个放在 <strong>begin.muririn.cn</strong> 的个人网址导航页，布局与交互参考了 <a href="https://tongji.studio/" target="_blank" rel="noopener noreferrer">tongji.studio</a> 的编辑式风格导航，功能用原生 HTML / CSS / JavaScript 重写。</p>
-        <h3><i class="ico" data-icon="book"></i>操作说明</h3>
-        <ul>
-          <li>点卡片在新标签页打开；右键卡片或点右侧 <code>⋯</code> 打开管理菜单。</li>
-          <li>按住卡片拖动即可排序，也可以拖到别的分类，或直接拖到上方收藏夹标签上换收藏夹；触屏长按后拖动。</li>
-          <li>聚焦卡片后按 <kbd>Alt</kbd> + 方向键移动，<kbd>/</kbd> 跳到筛选框，<kbd>Esc</kbd> 关闭菜单与弹窗。</li>
-          <li>删除条目或收藏夹后，底部提示里可以撤销。</li>
-        </ul>
-        <h3><i class="ico" data-icon="keyboard"></i>快捷键</h3>
-        <dl class="shortcuts">
-          <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></dt><dd>命令面板：搜索全部收藏夹、执行命令</dd></div>
-          <div><dt><kbd>/</kbd></dt><dd>聚焦筛选框</dd></div>
-          <div><dt><kbd>N</kbd></dt><dd>添加网站</dd></div>
-          <div><dt><kbd>,</kbd></dt><dd>打开设置</dd></div>
-          <div><dt><kbd>T</kbd></dt><dd>切换明暗模式</dd></div>
-          <div><dt><kbd>Alt</kbd> + <kbd>←</kbd> <kbd>→</kbd></dt><dd>移动聚焦的卡片</dd></div>
-        </dl>
-        <h3><i class="ico" data-icon="shield"></i>隐私</h3>
-        <p>本站不加载统计脚本，也不请求任何第三方服务；「字母徽标」与 Emoji 图标完全离线。图标样式选「网站图标」时，会向各站点自身请求 <code>favicon.ico</code>，不经过任何中转服务。</p>
       </div>
     </div>
   </dialog>
 
-  <div class="menu" id="nav-menu" role="menu" hidden></div>
+  <!-- 命令面板 Ctrl/⌘ + K -->
+  <dialog class="modal modal-palette" id="dialog-palette">
+    <div class="palette-card">
+      <div class="palette-input-wrap">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input id="palette-input" type="search" autocomplete="off" placeholder="直达任意网站，或输入命令（添加、深色、设置、备份…）">
+        <kbd>Esc</kbd>
+      </div>
+      <div class="palette-list" id="palette-list" role="listbox"></div>
+    </div>
+  </dialog>
 
-  <div class="toast" id="nav-toast" role="status" aria-live="polite" hidden>
-    <span class="toast-text" id="nav-toast-text"></span>
-    <button class="toast-action" type="button" id="nav-toast-undo" hidden>撤销</button>
-    <span class="toast-bar" aria-hidden="true"></span>
+  <!-- 底部轻量 Toast（含撤销支持） -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-msg"></span>
+    <button class="toast-undo" id="toast-undo" type="button" hidden>撤销</button>
   </div>
+
+  <!-- 返回顶部 -->
+  <button class="to-top" id="btn-to-top" type="button" hidden aria-label="返回顶部">
+    <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
 
   <script src="/data.js"></script>
   <script src="/app.js"></script>
