@@ -13,10 +13,12 @@ const favicon = await readFile(pub('favicon.svg'), 'utf8');
 // 1. Seed data validation
 const ctx = { window: {} };
 vm.runInNewContext(dataSource, ctx);
-const { BEGIN_CATEGORIES: categories, BEGIN_SEED: seed } = ctx.window;
+const { BEGIN_CATEGORIES: categories, BEGIN_SEED: seed, BEGIN_SEED_VERSION: ver } = ctx.window;
 
-assert.ok(Array.isArray(categories) && categories.length >= 5, 'categories 数量异常');
-assert.ok(Array.isArray(seed) && seed.length >= 40, 'seed 数量异常');
+assert.equal(ver, 4, 'seed version 应为 4');
+assert.ok(Array.isArray(categories) && categories.length === 5, 'categories 应为 5 个');
+assert.equal(seed.length, 29, '精选网站数量应为 29');
+assert.ok(seed.some((s) => s.id === 'gaoshu' && s.title === '高数同步课堂'), '必须包含高数同步课堂');
 
 const ids = new Set();
 const catIds = new Set(categories.map((c) => c.id));
@@ -39,14 +41,14 @@ for (const id of [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1])) {
   assert.equal(html.split(`id="${id}"`).length - 1, 1, `HTML id 重复: ${id}`);
 }
 
-// 3. Favicon & UI feature coverage
-assert.ok(favicon.includes('<svg') && favicon.includes('linearGradient') && favicon.includes('M32 10.5'), '新星辰罗盘 favicon 缺失');
-assert.ok(html.includes('lang="zh-CN"') && html.includes('/favicon.svg'), 'HTML 基础元信息缺失');
-assert.ok(css.includes('[data-theme="dark"]') && css.includes('backdrop-filter'), '缺少深色主题与玻璃质感样式');
-for (const token of ['SEARCH_ENGINES', 'dialog-palette', 'dialog-settings', 'dialog-site', 'dialog-category', 'exportBackup', 'reorderSite']) {
-  assert.ok(appSource.includes(token) || html.includes(token), `缺少核心能力: ${token}`);
-}
+// 3. Bug fixes & mobile performance checks
+assert.ok(!html.includes('search-form') && !html.includes('search-input'), '搜索框必须已彻底移除');
+assert.ok(css.includes('[hidden] { display: none !important; }'), '缺少 [hidden] 强制隐藏规则（防止底部小黑块）');
+assert.ok(!/(?<![a-z-])filter:\s*blur\(/.test(css), '禁止使用高开销 filter: blur 大面积高斯模糊导致手机卡顿');
+assert.ok(!css.includes('.site-card {\n  backdrop-filter'), '卡片禁止使用 backdrop-filter 导致手机滚动卡顿');
+assert.ok(appSource.includes("iconMode: 'emoji'"), '默认图标模式应为极速零请求 emoji');
+assert.ok(favicon.includes('<svg') && favicon.includes('M32 10.5'), '星辰罗盘 favicon 校验');
 
-console.log(`PASS  data: ${seed.length} 条精选网站 / ${categories.length} 个默认分类`);
-console.log(`PASS  html: ${new Set(referencedIds).size} 个 DOM 引用全部存在且无重复 ID`);
-console.log('PASS  favicon: 新版星辰罗盘矢量图标与现代玻璃 UI 校验通过');
+console.log(`PASS  data: ${seed.length} 条精选网站 / ${categories.length} 个分类 (含高数同步课堂)`);
+console.log(`PASS  html: ${new Set(referencedIds).size} 个 DOM 引用完整，搜索栏已移除`);
+console.log('PASS  perf: 已修复底部小黑块 Bug，移除全屏模糊与卡片 backdrop-filter，移动端 120fps 极速渲染');

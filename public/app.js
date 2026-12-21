@@ -6,23 +6,13 @@
   const STORAGE_RECENT = 'beginNav.v2.recent';
 
   const DEFAULT_PREFS = {
-    theme: 'system',     // 'light' | 'dark' | 'system'
-    accent: 'blue',      // 'blue' | 'cyan' | 'violet' | 'emerald' | 'amber' | 'rose'
-    iconMode: 'smart',   // 'smart' | 'emoji' | 'mono'
+    theme: 'system',
+    accent: 'blue',
+    iconMode: 'emoji',   // 默认极速零网络 Emoji，手机端零卡顿；设置内可切换字母徽标或拉取图标
     compact: false,
     newTab: true,
-    showRecent: true,
-    engine: 'local'
+    showRecent: true
   };
-
-  const SEARCH_ENGINES = [
-    { id: 'local', name: '站内直达', placeholder: '输入关键词实时筛选本站，按 Enter 直达匹配网站…', url: '' },
-    { id: 'bing', name: 'Bing', placeholder: '在 Bing 必应搜索全网…', url: 'https://www.bing.com/search?q=' },
-    { id: 'google', name: 'Google', placeholder: '在 Google 搜索全网…', url: 'https://www.google.com/search?q=' },
-    { id: 'baidu', name: '百度', placeholder: '在百度搜索…', url: 'https://www.baidu.com/s?wd=' },
-    { id: 'github', name: 'GitHub', placeholder: '在 GitHub 搜索开源项目…', url: 'https://github.com/search?q=' },
-    { id: 'bilibili', name: 'Bilibili', placeholder: '在 B 站搜索课程与视频…', url: 'https://search.bilibili.com/all?keyword=' }
-  ];
 
   const MONO_PALETTE = [
     ['rgba(37, 99, 235, 0.14)', '#2563eb'],
@@ -44,13 +34,10 @@
     prefs: { ...DEFAULT_PREFS },
     recent: [],
     activeCat: 'all',
-    query: '',
     editMode: false,
     dragId: null,
     undoSnapshot: null,
-    toastTimer: null,
-    paletteIndex: 0,
-    paletteItems: []
+    toastTimer: null
   };
 
   /* ========================================================================
@@ -66,47 +53,53 @@
   }
 
   function loadState() {
-    const seedVer = Number(window.BEGIN_SEED_VERSION || 2);
+    const seedVer = Number(window.BEGIN_SEED_VERSION || 4);
     const seedCats = Array.isArray(window.BEGIN_CATEGORIES) ? window.BEGIN_CATEGORIES : [];
     const seedSites = Array.isArray(window.BEGIN_SEED) ? window.BEGIN_SEED : [];
     const defaultFavs = Array.isArray(window.BEGIN_DEFAULT_FAVORITES)
       ? window.BEGIN_DEFAULT_FAVORITES
-      : ['1sys', 'canvas', 'batchtj', 'chatgpt', 'deepseek', 'github', 'bilibili'];
+      : ['1sys', 'canvas', 'batchtj', 'gaoshu', 'chatgpt', 'deepseek', 'github', 'bilibili'];
 
-    // Prefs
     const savedPrefs = safeJsonParse(localStorage.getItem(STORAGE_PREFS), null);
     if (savedPrefs) {
       state.prefs = { ...DEFAULT_PREFS, ...savedPrefs };
+      // 升级到 v4 时，把旧默认 smart 图标自动切为极速 emoji（防止手机端并发拉几十个 favicon 卡顿）
+      if ((savedPrefs.perfVer || 0) < 4) {
+        if (state.prefs.iconMode === 'smart') state.prefs.iconMode = 'emoji';
+        state.prefs.perfVer = 4;
+        savePrefs();
+      }
     } else {
       const legacyTheme = localStorage.getItem('beginNav.theme');
       if (legacyTheme === 'light' || legacyTheme === 'dark') {
         state.prefs.theme = legacyTheme;
       }
+      state.prefs.perfVer = 4;
     }
 
-    // Recent
     const savedRecent = safeJsonParse(localStorage.getItem(STORAGE_RECENT), []);
     state.recent = Array.isArray(savedRecent) ? savedRecent.slice(0, 8) : [];
 
-    // Data
     const saved = safeJsonParse(localStorage.getItem(STORAGE_DATA), null);
     if (saved && Array.isArray(saved.sites)) {
       const builtInCats = seedCats.filter((c) => c.id !== 'favorites').map((c) => ({ ...c, builtIn: true }));
       const customCats = (Array.isArray(saved.categories) ? saved.categories : []).filter((c) => !c.builtIn);
 
       if ((saved.seedVersion || 0) < seedVer) {
-        // 升级到新版精选默认列表，同时保留用户自建的网站与自建分类
+        // 无感升级至精简高频默认列表，完整保留用户自建的网站与自建分类
         const customSites = saved.sites.filter((s) => String(s.id || '').startsWith('u_'));
         const validCatIds = new Set([...builtInCats, ...customCats].map((c) => c.id));
         const migratedCustom = customSites.map((s) => ({
           ...s,
-          category: validCatIds.has(s.category) ? s.category : 'tools'
+          category: validCatIds.has(s.category) ? s.category : 'daily'
         }));
         state.categories = [...builtInCats, ...customCats];
         state.sites = [...migratedCustom, ...seedSites.map((s) => ({ ...s }))];
         const newSiteIds = new Set(state.sites.map((s) => s.id));
         const keptFavs = (Array.isArray(saved.favorites) ? saved.favorites : []).filter((id) => newSiteIds.has(id));
-        state.favorites = keptFavs.length > 0 ? Array.from(new Set([...keptFavs, ...defaultFavs.filter((id) => newSiteIds.has(id))])).slice(0, 10) : [...defaultFavs];
+        state.favorites = keptFavs.length > 0
+          ? Array.from(new Set([...keptFavs, ...defaultFavs.filter((id) => newSiteIds.has(id))])).slice(0, 10)
+          : [...defaultFavs];
         state.removedSeeds = [];
         saveData();
       } else {
@@ -117,7 +110,6 @@
         state.favorites = Array.isArray(saved.favorites) ? saved.favorites : [];
         state.removedSeeds = Array.isArray(saved.removedSeeds) ? saved.removedSeeds : [];
 
-        // Merge any newly added seed sites that user didn't explicitly delete
         const existingIds = new Set(state.sites.map((s) => s.id));
         const removedSet = new Set(state.removedSeeds);
         for (const s of seedSites) {
@@ -140,7 +132,7 @@
   function saveData() {
     localStorage.setItem(STORAGE_DATA, JSON.stringify({
       version: 2,
-      seedVersion: Number(window.BEGIN_SEED_VERSION || 3),
+      seedVersion: Number(window.BEGIN_SEED_VERSION || 4),
       categories: state.categories,
       sites: state.sites,
       favorites: state.favorites,
@@ -164,32 +156,22 @@
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
 
-  function applyPrefs(animate = false) {
-    const apply = () => {
-      const root = document.documentElement;
-      const mode = resolveTheme(state.prefs.theme);
-      root.dataset.theme = mode;
-      root.dataset.accent = state.prefs.accent || 'blue';
-      root.classList.toggle('is-compact', Boolean(state.prefs.compact));
-      updateThemeIcon(mode);
-      syncSettingsUI();
-    };
-
-    if (animate && typeof document.startViewTransition === 'function') {
-      document.startViewTransition(apply);
-    } else {
-      apply();
-    }
+  function applyPrefs() {
+    const root = document.documentElement;
+    const mode = resolveTheme(state.prefs.theme);
+    root.dataset.theme = mode;
+    root.dataset.accent = state.prefs.accent || 'blue';
+    root.classList.toggle('is-compact', Boolean(state.prefs.compact));
+    updateThemeIcon(mode);
+    syncSettingsUI();
   }
 
   function updateThemeIcon(mode) {
     const svg = $('theme-icon');
     if (!svg) return;
-    if (mode === 'dark') {
-      svg.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-    } else {
-      svg.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
-    }
+    svg.innerHTML = mode === 'dark'
+      ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+      : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
   }
 
   function updateClock() {
@@ -205,7 +187,7 @@
       : '晚上好，欢迎回到 begin';
 
     $('hero-greeting').textContent = greeting;
-    $('hero-date').textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weeks[now.getDay()]} · ${state.sites.length} 个精选入口随时直达`;
+    $('hero-date').textContent = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 ${weeks[now.getDay()]} · ${state.sites.length} 个高频入口`;
     $('clock-label').textContent = `${hh}:${m} · muririn.cn`;
   }
 
@@ -218,13 +200,6 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  }
-
-  function highlightText(text, query) {
-    const safe = escapeHtml(text);
-    if (!query) return safe;
-    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
   }
 
   function extractHost(url) {
@@ -265,16 +240,15 @@
     wrap.style.setProperty('--icon-fg', fg);
 
     const mode = state.prefs.iconMode;
-    if (mode === 'emoji') {
-      wrap.textContent = site.icon || monogramLetter(site);
-      return wrap;
-    }
     if (mode === 'mono') {
       wrap.textContent = monogramLetter(site);
       return wrap;
     }
+    if (mode !== 'smart') {
+      wrap.textContent = site.icon || monogramLetter(site);
+      return wrap;
+    }
 
-    // Smart mode: try site's real favicon, fall back seamlessly to emoji or monogram
     const fallbackText = site.icon || monogramLetter(site);
     const host = extractHost(site.url);
     if (!host) {
@@ -300,9 +274,7 @@
         img.remove();
       }
     });
-    img.addEventListener('error', () => {
-      img.remove();
-    });
+    img.addEventListener('error', () => img.remove());
     wrap.appendChild(img);
     return wrap;
   }
@@ -319,44 +291,16 @@
     state.toastTimer = setTimeout(() => {
       toast.hidden = true;
       state.undoSnapshot = null;
-    }, undoFn ? 5000 : 2600);
+    }, undoFn ? 5000 : 2400);
   }
 
   /* ========================================================================
      Rendering
      ======================================================================== */
-  function renderEngines() {
-    const bar = $('engine-bar');
-    bar.innerHTML = '';
-    for (const eng of SEARCH_ENGINES) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'engine-pill' + (state.prefs.engine === eng.id ? ' is-active' : '');
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('aria-selected', String(state.prefs.engine === eng.id));
-      btn.textContent = eng.name;
-      btn.addEventListener('click', () => {
-        state.prefs.engine = eng.id;
-        savePrefs();
-        renderEngines();
-        updateSearchPlaceholder();
-        $('search-input').focus();
-      });
-      bar.appendChild(btn);
-    }
-    updateSearchPlaceholder();
-  }
-
-  function updateSearchPlaceholder() {
-    const cur = SEARCH_ENGINES.find((e) => e.id === state.prefs.engine) || SEARCH_ENGINES[0];
-    $('search-input').placeholder = cur.placeholder;
-    $('search-submit').textContent = cur.id === 'local' ? '前往' : cur.name;
-  }
-
   function renderRecent() {
     const sec = $('recent-section');
     const list = $('recent-list');
-    if (!state.prefs.showRecent || state.query || state.recent.length === 0) {
+    if (!state.prefs.showRecent || state.recent.length === 0) {
       sec.hidden = true;
       return;
     }
@@ -367,7 +311,7 @@
       return;
     }
     sec.hidden = false;
-    list.innerHTML = '';
+    const frag = document.createDocumentFragment();
     for (const site of valid) {
       const a = document.createElement('a');
       a.className = 'recent-chip';
@@ -378,14 +322,13 @@
       }
       a.innerHTML = `<span>${escapeHtml(site.icon || '🔗')}</span><span class="recent-chip-title">${escapeHtml(site.title)}</span>`;
       a.addEventListener('click', () => recordRecent(site.id));
-      list.appendChild(a);
+      frag.appendChild(a);
     }
+    list.replaceChildren(frag);
   }
 
   function renderCategoryTabs() {
     const strip = $('category-tabs');
-    strip.innerHTML = '';
-
     const favCount = state.favorites.filter((id) => state.sites.some((s) => s.id === id)).length;
     const tabs = [
       { id: 'all', name: '全部', count: state.sites.length },
@@ -397,6 +340,7 @@
       }))
     ];
 
+    const frag = document.createDocumentFragment();
     for (const t of tabs) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -409,82 +353,57 @@
         renderCategoryTabs();
         renderGroups();
       });
-      strip.appendChild(btn);
+      frag.appendChild(btn);
     }
-  }
-
-  function matchSite(site, q) {
-    if (!q) return true;
-    const lower = q.toLowerCase();
-    return (site.title || '').toLowerCase().includes(lower)
-      || (site.description || '').toLowerCase().includes(lower)
-      || (site.url || '').toLowerCase().includes(lower);
+    strip.replaceChildren(frag);
   }
 
   function renderGroups() {
     const container = $('groups-container');
-    container.innerHTML = '';
-    const q = state.query.trim();
     const favSet = new Set(state.favorites);
-
     const groups = [];
-    if (q) {
-      const matched = state.sites.filter((s) => matchSite(s, q));
-      if (matched.length > 0) {
-        groups.push({ id: 'search', name: `搜索结果「${q}」`, items: matched, draggable: false });
-      }
-    } else if (state.activeCat === 'favorites') {
+
+    if (state.activeCat === 'favorites') {
       const favItems = state.favorites
         .map((id) => state.sites.find((s) => s.id === id))
         .filter(Boolean);
-      groups.push({ id: 'favorites', name: '我的收藏', items: favItems, draggable: true });
+      groups.push({ id: 'favorites', name: '我的收藏', items: favItems });
     } else if (state.activeCat === 'all') {
       const favItems = state.favorites
         .map((id) => state.sites.find((s) => s.id === id))
         .filter(Boolean);
       if (favItems.length > 0) {
-        groups.push({ id: 'favorites', name: '我的收藏', items: favItems, draggable: true });
+        groups.push({ id: 'favorites', name: '我的收藏', items: favItems });
       }
       for (const cat of state.categories) {
         const items = state.sites.filter((s) => s.category === cat.id);
         if (items.length > 0) {
-          groups.push({ id: cat.id, name: cat.name, items, draggable: true });
+          groups.push({ id: cat.id, name: cat.name, items });
         }
       }
     } else {
       const cat = state.categories.find((c) => c.id === state.activeCat);
       if (cat) {
         const items = state.sites.filter((s) => s.category === cat.id);
-        groups.push({ id: cat.id, name: cat.name, items, draggable: true });
+        groups.push({ id: cat.id, name: cat.name, items });
       }
     }
 
     if (groups.length === 0 || (groups.length === 1 && groups[0].items.length === 0)) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      if (q) {
-        empty.innerHTML = `<h3>站内未找到「${escapeHtml(q)}」</h3><p>按 Enter 可直接使用 Bing 搜索全网，或点击下方将其添加到导航。</p>`;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'primary-btn';
-        btn.textContent = `使用 Bing 搜索「${q}」`;
-        btn.addEventListener('click', () => {
-          window.open(`https://www.bing.com/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
-        });
-        empty.appendChild(btn);
-      } else {
-        empty.innerHTML = '<h3>这个分类还没有网站</h3><p>点击右上角「添加网站」或点卡片星标收藏常用入口。</p>';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'primary-btn';
-        btn.textContent = '立即添加网站';
-        btn.addEventListener('click', () => openSiteModal(null));
-        empty.appendChild(btn);
-      }
-      container.appendChild(empty);
+      empty.innerHTML = '<h3>这个分类还没有网站</h3><p>点击右上角「添加网站」或点卡片星标收藏常用入口。</p>';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'primary-btn';
+      btn.textContent = '立即添加网站';
+      btn.addEventListener('click', () => openSiteModal(null));
+      empty.appendChild(btn);
+      container.replaceChildren(empty);
       return;
     }
 
+    const frag = document.createDocumentFragment();
     for (const grp of groups) {
       const section = document.createElement('section');
       section.className = 'group-section';
@@ -505,15 +424,16 @@
       grid.className = 'sites-grid';
 
       for (const site of grp.items) {
-        grid.appendChild(buildSiteCard(site, favSet.has(site.id), grp.id, q, grp.draggable));
+        grid.appendChild(buildSiteCard(site, favSet.has(site.id), grp.id));
       }
 
       section.appendChild(grid);
-      container.appendChild(section);
+      frag.appendChild(section);
     }
+    container.replaceChildren(frag);
   }
 
-  function buildSiteCard(site, isFav, groupId, query, allowDrag) {
+  function buildSiteCard(site, isFav, groupId) {
     const card = document.createElement('a');
     card.className = 'site-card';
     card.href = site.url;
@@ -523,17 +443,15 @@
       card.target = '_blank';
       card.rel = 'noopener noreferrer';
     }
-    if (allowDrag) {
-      card.draggable = true;
-    }
+    card.draggable = true;
 
     card.appendChild(buildIconNode(site));
 
     const info = document.createElement('div');
     info.className = 'site-info';
     info.innerHTML = `
-      <span class="site-title">${highlightText(site.title, query)}</span>
-      <span class="site-desc">${highlightText(site.description || extractHost(site.url), query)}</span>
+      <span class="site-title">${escapeHtml(site.title)}</span>
+      <span class="site-desc">${escapeHtml(site.description || extractHost(site.url))}</span>
     `;
     card.appendChild(info);
 
@@ -582,33 +500,29 @@
       recordRecent(site.id);
     });
 
-    if (allowDrag) {
-      card.addEventListener('dragstart', (e) => {
-        state.dragId = site.id;
-        card.classList.add('is-dragging');
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', site.id);
-      });
-      card.addEventListener('dragend', () => {
-        state.dragId = null;
-        card.classList.remove('is-dragging');
-        document.querySelectorAll('.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
-      });
-      card.addEventListener('dragover', (e) => {
-        if (!state.dragId || state.dragId === site.id) return;
-        e.preventDefault();
-        card.classList.add('is-drop-target');
-      });
-      card.addEventListener('dragleave', () => {
-        card.classList.remove('is-drop-target');
-      });
-      card.addEventListener('drop', (e) => {
-        e.preventDefault();
-        card.classList.remove('is-drop-target');
-        if (!state.dragId || state.dragId === site.id) return;
-        reorderSite(state.dragId, site.id, groupId);
-      });
-    }
+    card.addEventListener('dragstart', (e) => {
+      state.dragId = site.id;
+      card.classList.add('is-dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', site.id);
+    });
+    card.addEventListener('dragend', () => {
+      state.dragId = null;
+      card.classList.remove('is-dragging');
+      document.querySelectorAll('.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
+    });
+    card.addEventListener('dragover', (e) => {
+      if (!state.dragId || state.dragId === site.id) return;
+      e.preventDefault();
+      card.classList.add('is-drop-target');
+    });
+    card.addEventListener('dragleave', () => card.classList.remove('is-drop-target'));
+    card.addEventListener('drop', (e) => {
+      e.preventDefault();
+      card.classList.remove('is-drop-target');
+      if (!state.dragId || state.dragId === site.id) return;
+      reorderSite(state.dragId, site.id, groupId);
+    });
 
     return card;
   }
@@ -663,7 +577,7 @@
   }
 
   /* ========================================================================
-     Modals: Add/Edit Site, Categories, Settings, Command Palette
+     Modals: Add/Edit Site, Categories, Settings
      ======================================================================== */
   function populateCategorySelect(selectedId) {
     const sel = $('site-category');
@@ -686,7 +600,7 @@
     $('site-icon').value = site ? (site.icon || '') : '';
     $('site-desc').value = site ? (site.description || '') : '';
     const defaultCat = site ? site.category
-      : (state.activeCat !== 'all' && state.activeCat !== 'favorites' ? state.activeCat : state.categories[0]?.id || 'tools');
+      : (state.activeCat !== 'all' && state.activeCat !== 'favorites' ? state.activeCat : state.categories[0]?.id || 'daily');
     populateCategorySelect(defaultCat);
     $('site-fav').checked = site ? state.favorites.includes(site.id) : false;
     $('btn-delete-site').hidden = !site;
@@ -701,7 +615,7 @@
     const title = $('site-title').value.trim();
     const icon = $('site-icon').value.trim() || '🌐';
     const description = $('site-desc').value.trim();
-    const category = $('site-category').value || state.categories[0]?.id || 'tools';
+    const category = $('site-category').value || state.categories[0]?.id || 'daily';
     const isFav = $('site-fav').checked;
 
     if (!url || !title) {
@@ -787,7 +701,7 @@
       del.className = 'text-btn';
       del.textContent = '删除';
       del.addEventListener('click', () => {
-        const fallbackCat = state.categories.find((x) => x.id === 'tools')?.id || state.categories[0].id;
+        const fallbackCat = state.categories.find((x) => x.id === 'daily')?.id || state.categories[0].id;
         for (const s of state.sites) {
           if (s.category === c.id) s.category = fallbackCat;
         }
@@ -816,65 +730,6 @@
     $('opt-compact').checked = Boolean(state.prefs.compact);
     $('opt-newtab').checked = Boolean(state.prefs.newTab);
     $('opt-recent').checked = Boolean(state.prefs.showRecent);
-  }
-
-  /* ========================================================================
-     Command Palette
-     ======================================================================== */
-  function openPalette() {
-    $('palette-input').value = '';
-    state.paletteIndex = 0;
-    renderPaletteList('');
-    $('dialog-palette').showModal();
-    setTimeout(() => $('palette-input').focus(), 30);
-  }
-
-  function renderPaletteList(rawQuery) {
-    const q = (rawQuery || '').trim().toLowerCase();
-    const commands = [
-      { kind: 'cmd', icon: '➕', title: '添加新网站', sub: '快捷命令', run: () => openSiteModal(null) },
-      { kind: 'cmd', icon: '📁', title: '新建自定义分类', sub: '快捷命令', run: () => openCategoryModal() },
-      { kind: 'cmd', icon: '🌗', title: '切换浅色 / 深色模式', sub: '外观', run: () => toggleQuickTheme() },
-      { kind: 'cmd', icon: '⚙️', title: '打开偏好设置与备份', sub: '设置', run: () => { syncSettingsUI(); $('dialog-settings').showModal(); } },
-      { kind: 'cmd', icon: '💾', title: '导出本地 JSON 备份', sub: '数据', run: () => exportBackup() }
-    ];
-
-    const matchedSites = state.sites
-      .filter((s) => !q || matchSite(s, q))
-      .slice(0, q ? 12 : 6)
-      .map((s) => ({
-        kind: 'site',
-        icon: s.icon || '🔗',
-        title: s.title,
-        sub: s.description || extractHost(s.url),
-        run: () => {
-          recordRecent(s.id);
-          window.open(s.url, state.prefs.newTab ? '_blank' : '_self', 'noopener,noreferrer');
-        }
-      }));
-
-    const matchedCmds = commands.filter((c) => !q || c.title.toLowerCase().includes(q) || c.sub.toLowerCase().includes(q));
-    state.paletteItems = [...matchedSites, ...matchedCmds];
-    state.paletteIndex = Math.min(state.paletteIndex, Math.max(0, state.paletteItems.length - 1));
-
-    const list = $('palette-list');
-    list.innerHTML = '';
-    if (state.paletteItems.length === 0) {
-      list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-3);font-size:13px">无匹配结果</div>';
-      return;
-    }
-
-    state.paletteItems.forEach((item, idx) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'palette-item' + (idx === state.paletteIndex ? ' is-selected' : '');
-      btn.innerHTML = `<span>${escapeHtml(item.icon)}</span><span class="palette-item-title">${escapeHtml(item.title)}</span><span class="palette-item-sub">${escapeHtml(item.sub)}</span>`;
-      btn.addEventListener('click', () => {
-        $('dialog-palette').close();
-        item.run();
-      });
-      list.appendChild(btn);
-    });
   }
 
   /* ========================================================================
@@ -916,7 +771,7 @@
       if (parsed.prefs && typeof parsed.prefs === 'object') {
         state.prefs = { ...DEFAULT_PREFS, ...parsed.prefs };
         savePrefs();
-        applyPrefs(false);
+        applyPrefs();
       }
       saveData();
       renderAll();
@@ -930,80 +785,16 @@
     const cur = resolveTheme(state.prefs.theme);
     state.prefs.theme = cur === 'dark' ? 'light' : 'dark';
     savePrefs();
-    applyPrefs(true);
+    applyPrefs();
   }
 
   /* ========================================================================
      Event Binding & Boot
      ======================================================================== */
   function bindEvents() {
-    // Search Form
-    const searchInput = $('search-input');
-    const clearBtn = $('search-clear');
-
-    searchInput.addEventListener('input', () => {
-      state.query = searchInput.value;
-      clearBtn.hidden = !state.query;
-      if (state.prefs.engine === 'local') {
-        renderRecent();
-        renderGroups();
-      }
-    });
-
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        const idx = SEARCH_ENGINES.findIndex((en) => en.id === state.prefs.engine);
-        state.prefs.engine = SEARCH_ENGINES[(idx + 1) % SEARCH_ENGINES.length].id;
-        savePrefs();
-        renderEngines();
-        if (state.prefs.engine !== 'local') {
-          state.query = '';
-          renderGroups();
-        } else {
-          state.query = searchInput.value;
-          renderGroups();
-        }
-      } else if (e.key === 'Escape') {
-        searchInput.value = '';
-        state.query = '';
-        clearBtn.hidden = true;
-        renderAll();
-        searchInput.blur();
-      }
-    });
-
-    clearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      state.query = '';
-      clearBtn.hidden = true;
-      renderAll();
-      searchInput.focus();
-    });
-
-    $('search-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const q = searchInput.value.trim();
-      if (!q) return;
-      const eng = SEARCH_ENGINES.find((en) => en.id === state.prefs.engine) || SEARCH_ENGINES[0];
-      if (eng.id === 'local') {
-        const hit = state.sites.find((s) => matchSite(s, q));
-        if (hit) {
-          recordRecent(hit.id);
-          window.open(hit.url, state.prefs.newTab ? '_blank' : '_self', 'noopener,noreferrer');
-          return;
-        }
-        window.open(`https://www.bing.com/search?q=${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
-      } else {
-        window.open(`${eng.url}${encodeURIComponent(q)}`, '_blank', 'noopener,noreferrer');
-      }
-    });
-
-    // Topbar buttons
     $('btn-add-site').addEventListener('click', () => openSiteModal(null));
     $('btn-add-cat').addEventListener('click', () => openCategoryModal());
     $('btn-theme').addEventListener('click', () => toggleQuickTheme());
-    $('btn-palette').addEventListener('click', () => openPalette());
     $('btn-settings').addEventListener('click', () => {
       syncSettingsUI();
       $('dialog-settings').showModal();
@@ -1025,7 +816,6 @@
       showToast('已清空最近访问');
     });
 
-    // Site Modal
     $('form-site').addEventListener('submit', saveSiteFromModal);
     $('btn-delete-site').addEventListener('click', deleteSiteFromModal);
     $('btn-auto-title').addEventListener('click', () => {
@@ -1038,7 +828,6 @@
       $('site-title').value = clean.charAt(0).toUpperCase() + clean.slice(1);
     });
 
-    // Category Modal
     $('form-category').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = $('cat-name').value.trim();
@@ -1052,12 +841,11 @@
       showToast(`已新建分类「${name}」`);
     });
 
-    // Settings Controls
     document.querySelectorAll('#seg-theme button').forEach((b) => {
       b.addEventListener('click', () => {
         state.prefs.theme = b.dataset.val;
         savePrefs();
-        applyPrefs(true);
+        applyPrefs();
       });
     });
 
@@ -1065,7 +853,7 @@
       b.addEventListener('click', () => {
         state.prefs.accent = b.dataset.accent;
         savePrefs();
-        applyPrefs(false);
+        applyPrefs();
       });
     });
 
@@ -1081,7 +869,7 @@
     $('opt-compact').addEventListener('change', (e) => {
       state.prefs.compact = e.target.checked;
       savePrefs();
-      applyPrefs(false);
+      applyPrefs();
     });
     $('opt-newtab').addEventListener('change', (e) => {
       state.prefs.newTab = e.target.checked;
@@ -1107,39 +895,13 @@
       localStorage.removeItem(STORAGE_PREFS);
       localStorage.removeItem(STORAGE_RECENT);
       state.activeCat = 'all';
-      state.query = '';
       loadState();
-      applyPrefs(true);
-      renderEngines();
+      applyPrefs();
       renderAll();
       $('dialog-settings').close();
       showToast('已恢复默认导航数据');
     });
 
-    // Palette
-    const palInput = $('palette-input');
-    palInput.addEventListener('input', () => {
-      state.paletteIndex = 0;
-      renderPaletteList(palInput.value);
-    });
-    palInput.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        state.paletteIndex = (state.paletteIndex + 1) % Math.max(1, state.paletteItems.length);
-        renderPaletteList(palInput.value);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        state.paletteIndex = (state.paletteIndex - 1 + Math.max(1, state.paletteItems.length)) % Math.max(1, state.paletteItems.length);
-        renderPaletteList(palInput.value);
-      } else if (e.key === 'Enter' && state.paletteItems[state.paletteIndex]) {
-        e.preventDefault();
-        const item = state.paletteItems[state.paletteIndex];
-        $('dialog-palette').close();
-        item.run();
-      }
-    });
-
-    // Close dialogs on backdrop click or close button
     document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
       btn.addEventListener('click', () => btn.closest('dialog')?.close());
     });
@@ -1149,7 +911,6 @@
       });
     });
 
-    // Toast Undo
     $('toast-undo').addEventListener('click', () => {
       if (typeof state.undoSnapshot === 'function') {
         const fn = state.undoSnapshot;
@@ -1159,40 +920,27 @@
       }
     });
 
-    // Back-to-top
     const toTop = $('btn-to-top');
+    let scrollTick = false;
     window.addEventListener('scroll', () => {
-      toTop.hidden = window.scrollY < 320;
+      if (scrollTick) return;
+      scrollTick = true;
+      requestAnimationFrame(() => {
+        toTop.hidden = window.scrollY < 280;
+        scrollTick = false;
+      });
     }, { passive: true });
     toTop.addEventListener('click', () => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
-    // Global Keyboard Shortcuts
-    window.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openPalette();
-        return;
-      }
-      const tag = (document.activeElement?.tagName || '').toLowerCase();
-      if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && !document.querySelector('dialog[open]')) {
-        e.preventDefault();
-        searchInput.focus();
-      }
-    });
-
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (state.prefs.theme === 'system') applyPrefs(false);
+      if (state.prefs.theme === 'system') applyPrefs();
     });
   }
 
-  /* ========================================================================
-     Init
-     ======================================================================== */
   loadState();
-  applyPrefs(false);
-  renderEngines();
+  applyPrefs();
   renderAll();
   bindEvents();
   setInterval(updateClock, 30000);

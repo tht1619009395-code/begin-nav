@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>begin · 同济与个人常用导航</title>
-  <meta name="description" content="begin.muririn.cn — 简洁高效的新标签页与同济校园常用网址导航，支持多引擎聚合搜索、自定义收藏、拖拽排序、深浅主题与本地 JSON 备份。">
+  <meta name="description" content="begin.muririn.cn — 轻量极速的同济校园与个人常用网址导航，支持自定义收藏、拖拽排序、深浅主题与本地 JSON 备份。">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f7fc">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090d16">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -28,12 +28,6 @@
   </script>
 </head>
 <body>
-  <div class="aurora-bg" aria-hidden="true">
-    <span class="orb orb-1"></span>
-    <span class="orb orb-2"></span>
-    <span class="orb orb-3"></span>
-  </div>
-
   <div class="app-shell">
     <!-- 顶部极简导航栏 -->
     <header class="topbar">
@@ -62,9 +56,6 @@
         </nav>
 
         <div class="top-actions">
-          <button class="icon-btn" id="btn-palette" type="button" title="命令面板 (Ctrl+K)" aria-label="打开命令面板">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-          </button>
           <button class="icon-btn" id="btn-edit-mode" type="button" title="整理与拖拽模式" aria-label="整理与拖拽模式" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
@@ -84,32 +75,12 @@
 
     <!-- 主内容区 -->
     <main class="main" id="main">
-      <!-- Hero 问候与全能聚合搜索 -->
-      <section class="hero" aria-label="快捷搜索">
-        <div class="hero-head">
-          <h1 class="hero-greeting" id="hero-greeting">你好，欢迎来到 begin</h1>
-          <p class="hero-subtitle" id="hero-date">快速直达同济校园服务、常用学习平台与高效工具</p>
+      <!-- 紧凑欢迎栏 -->
+      <section class="intro-bar" aria-label="欢迎问候">
+        <div class="intro-text">
+          <h1 class="intro-greeting" id="hero-greeting">你好，欢迎来到 begin</h1>
+          <p class="intro-date" id="hero-date">muririn.cn · 极速常用入口导航</p>
         </div>
-
-        <form class="omni-search" id="search-form" role="search">
-          <div class="engine-bar" id="engine-bar" role="tablist" aria-label="搜索模式"></div>
-          <div class="search-box">
-            <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-            <input
-              id="search-input"
-              type="search"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder="输入关键词实时筛选本站，或按 Enter 联网搜索…"
-              aria-label="搜索网站或联网搜索"
-            >
-            <button class="search-clear" id="search-clear" type="button" hidden aria-label="清空搜索">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-            <kbd class="search-kbd" id="search-kbd">/</kbd>
-            <button class="search-submit" id="search-submit" type="submit">前往</button>
-          </div>
-        </form>
       </section>
 
       <!-- 最近访问速达条 -->
@@ -136,7 +107,7 @@
       <!-- 编辑模式提示条 -->
       <div class="edit-banner" id="edit-banner" hidden>
         <div class="edit-banner-text">
-          <strong>整理模式已开启</strong>：拖动卡片可调整顺序，点星标置顶收藏，点铅笔编辑或删除。
+          <strong>整理模式已开启</strong>：拖动卡片调整顺序，点星标置顶收藏，点铅笔编辑或删除。
         </div>
         <button class="pill-btn" id="btn-exit-edit" type="button">完成整理</button>
       </div>
@@ -148,9 +119,7 @@
     <footer class="footer">
       <div class="footer-inner">
         <span><strong>begin.muririn.cn</strong> · 纯静态本地存储，零追踪</span>
-        <span class="footer-hints">
-          快捷键 <kbd>/</kbd> 搜索 · <kbd>Ctrl+K</kbd> 命令面板 · <kbd>Tab</kbd> 切搜索引擎
-        </span>
+        <span class="footer-hints">点击右上角铅笔可整理排序 · 设置内支持 JSON 备份</span>
       </div>
     </footer>
   </div>
@@ -176,7 +145,7 @@
         <div class="field-grid">
           <label class="field">
             <span>网站名称 <em>*</em></span>
-            <input id="site-title" type="text" required maxlength="60" placeholder="如 同济 1 系统">
+            <input id="site-title" type="text" required maxlength="60" placeholder="如 高数同步课堂">
           </label>
           <label class="field">
             <span>图标 Emoji</span>
@@ -220,7 +189,7 @@
       <div class="modal-body">
         <label class="field">
           <span>分类名称 <em>*</em></span>
-          <input id="cat-name" type="text" required maxlength="24" placeholder="如 开发文档、AI 常用、摸鱼影音">
+          <input id="cat-name" type="text" required maxlength="24" placeholder="如 开发文档、AI 常用、影音">
         </label>
         <div class="cat-manage-list" id="cat-manage-list"></div>
       </div>
@@ -267,9 +236,9 @@
         <div class="setting-block">
           <span class="setting-title">网站图标风格</span>
           <div class="seg-group" id="seg-icon-mode">
-            <button type="button" data-val="smart">智能图标</button>
-            <button type="button" data-val="emoji">Emoji</button>
+            <button type="button" data-val="emoji">极速 Emoji</button>
             <button type="button" data-val="mono">字母徽标</button>
+            <button type="button" data-val="smart">拉取图标</button>
           </div>
         </div>
 
@@ -298,18 +267,6 @@
           <input type="file" id="file-import" accept="application/json,.json" hidden>
         </div>
       </div>
-    </div>
-  </dialog>
-
-  <!-- 命令面板 Ctrl/⌘ + K -->
-  <dialog class="modal modal-palette" id="dialog-palette">
-    <div class="palette-card">
-      <div class="palette-input-wrap">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-        <input id="palette-input" type="search" autocomplete="off" placeholder="直达任意网站，或输入命令（添加、深色、设置、备份…）">
-        <kbd>Esc</kbd>
-      </div>
-      <div class="palette-list" id="palette-list" role="listbox"></div>
     </div>
   </dialog>
 
